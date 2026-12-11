@@ -116,10 +116,8 @@ API: a scan of the real demo Me wallet showing the real lookalike and
 Ada's Shop as the only trusted contact, and a check of Ada's Shop for
 0.05 USDT showing the caution result described above, with no wallet
 connected, so the history-comparison check warns instead of passing.
-Those two images, `docs/screenshots/07-live-scan.png` and
-`docs/screenshots/08-caution-ada.png`, are being added to this repository;
-they are not embedded here until the image files are in the repo, so no
-broken image link is shown. The real demo proof is also in the
+Those two live images are embedded below, after the demo-mode tour.
+The real demo proof is also in the
 transactions and addresses further down this page.
 
 ### Check before you send
@@ -162,6 +160,20 @@ flagged, not silently saved.*
 *The same screens at phone width. The header wraps, the form stacks, and
 full addresses stay readable, because a shortened address is the problem
 this product exists to solve.*
+
+### Live scan and caution path, 11 Dec 2026
+
+![Live wallet scan of the demo Me address, showing one lookalike and one trusted contact](docs/screenshots/07-live-scan.png)
+
+*Live scan, 11 Dec 2026. The real demo Me wallet, one real lookalike
+pretending to be Ada's Shop, and Ada's Shop as the only trusted contact.*
+
+![Live check of Ada's Shop for 0.05 USDT, showing the caution result and warnings](docs/screenshots/08-caution-ada.png)
+
+*Live caution path, 11 Dec 2026. Checking Ada's Shop for 0.05 USDT with
+no wallet connected: token and value verified by CoinGecko, with
+recipient-age and token-risk warnings. With owner history, the address
+and dust checks pass; it is a caution today, not a pure pass.*
 
 ## What each part delivers
 
