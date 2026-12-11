@@ -66,7 +66,7 @@ this README are real mainnet wallets with real transactions.
 | Chain | Solana mainnet-beta, because the CoinGecko token data and the poisoning history are mainnet data |
 | Data | CoinGecko Pro API for token identity, price, liquidity, and risk; Solana RPC for wallet history |
 | Proof | A real lookalike planted real dust 4 seconds after a real 1 USDT payment, and Safe Send blocks it, see [the demo proof](#real-demo-proof) |
-| Tests | 79 passing: 45 core, 12 API, 22 web, plus a clean web build |
+| Tests | 80 passing: 46 core, 12 API, 22 web, plus a clean web build |
 | Hosting | Vercel, at `safesend.verdiktlabs.site`, live and verified 11 Dec 2026 |
 | Hackathon | Long Tail, CoinGecko API and Superteam on Solana, Consumer Apps track, team Verdikt Labs, submissions close 15 Dec 2026, 23:59 UTC |
 
@@ -452,7 +452,7 @@ routes return a plain 503 that says what is missing.
 | Core | TypeScript, strict, no network, Vitest |
 | Data | CoinGecko Pro API, Solana mainnet-beta RPC |
 | Hosting | Vercel, static web build plus a serverless API entry, custom domain `safesend.verdiktlabs.site` |
-| Tests | Vitest across core, API, and web, 79 tests |
+| Tests | Vitest across core, API, and web, 80 tests |
 
 ```text
 safe-send/
@@ -563,13 +563,13 @@ skipped, and it never prints a key.
 ## Tests and verification
 
 ```sh
-npm test               # 79 tests: 45 core, 12 API, 22 web
+npm test               # 80 tests: 46 core, 12 API, 22 web
 npm run build          # core, API, and web builds
 ```
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Core, `packages/core` | 45 | Address comparison and highlighting, canonical-mint matching, checks C1 to C6 including the 3 plus 2 demo case, token risk flags, wallet scan aggregation |
+| Core, `packages/core` | 46 | Address comparison and highlighting, canonical-mint matching, checks C1 to C6 including the 3 plus 2 demo case, token risk flags, wallet scan aggregation |
 | API, `apps/api` | 12 | Health, check validation, the demo block, the demo scan, token route without a key, unknown routes, and the history-reader regression tests |
 | Web, `apps/web` | 22 | Balance formatting and insufficient-balance logic, send amount conversion with no float error, token-account creation and rent, refusal when the payer holds no such token, the SOL path, simulation pass and refusal, contacts import parsing |
 

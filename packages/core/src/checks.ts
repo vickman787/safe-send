@@ -321,6 +321,10 @@ export function scanWallet(input: {
   }
   const fakeTokens: ScanFakeToken[] = [];
   for (const held of input.heldTokens) {
+    // Native SOL is represented by the wrapped-SOL mint for pricing; it is
+    // not an impostor token even though CoinGecko's canonical SOL entry
+    // does not carry that mint.
+    if (held.mint === "So11111111111111111111111111111111111111112") continue;
     const info = input.tokenInfos.get(held.mint);
     const impostor = isImpostorMint(input.canonical, held.symbol, held.name, held.mint);
     if (impostor) {

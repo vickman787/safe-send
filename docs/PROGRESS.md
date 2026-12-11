@@ -193,5 +193,5 @@
   wallet" section with balances, values, and a priced total, distinct
   from the fake-token section. Demo fixture scan carries the same shape
   and stays labelled demo.
-- Tests: 79 passing (45 core, 12 API, 22 web), typecheck clean, web
+- Tests: 79 passing (46 core, 12 API, 22 web), typecheck clean, web
   build clean.

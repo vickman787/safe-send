@@ -250,4 +250,16 @@ describe("scanWallet", () => {
     // Priced tokens sort before unpriced ones.
     expect(result.heldTokens[0].mint).toBe(usdcInfo.mint);
   });
+  it("never flags native SOL, shown via the wrapped-SOL mint, as a fake token", () => {
+    const solMint = "So11111111111111111111111111111111111111112";
+    const result = scanWallet({
+      owner: ME, windowDays: 90, incoming: [], outgoing: [],
+      heldTokens: [{ mint: solMint, symbol: "SOL", name: "Solana", amount: 0.00848105 }],
+      tokenInfos: new Map([[solMint, { mint: solMint, name: "Solana", symbol: "SOL", coingeckoCoinId: "wrapped-solana", priceUsd: 57.44, liquidityUsd: 1000 }]]),
+      canonical: SEED_CANONICAL, historyAvailable: true,
+    });
+    expect(result.fakeTokens).toHaveLength(0);
+    expect(result.heldTokens[0].symbol).toBe("SOL");
+    expect(result.heldTokens[0].valueUsd).toBeCloseTo(0.00848105 * 57.44);
+  });
 });
