@@ -20,7 +20,14 @@ interface WalletToken {
   fake: boolean;
 }
 
-export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => void }) {
+export function CheckPage({ owner, readOnlyOwner, onClearReadOnlyOwner, onScan }: {
+  owner?: string;
+  /** Read-only owner from a wallet scan (judge path): history comparison
+   *  only, never signing. A connected wallet takes precedence. */
+  readOnlyOwner?: string;
+  onClearReadOnlyOwner?: () => void;
+  onScan: () => void;
+}) {
   const [recipient, setRecipient] = useState("");
   const [mint, setMint] = useState(KNOWN_TOKENS[0].mint);
   const [customMint, setCustomMint] = useState("");
@@ -40,7 +47,19 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
   const [solBalance, setSolBalance] = useState<number | null>(null);
   const [tokenBalanceRows, setTokenBalanceRows] = useState<{ mint: string; amount: number }[] | null>(null);
   const [balanceError, setBalanceError] = useState(false);
+  const [checkAs, setCheckAs] = useState(readOnlyOwner ?? "");
   const { connection } = useConnection();
+
+  useEffect(() => {
+    setCheckAs(readOnlyOwner ?? "");
+  }, [readOnlyOwner]);
+
+  const checkAsTrimmed = checkAs.trim();
+  const checkAsValid = checkAsTrimmed !== "" && isValidAddress(checkAsTrimmed);
+  // Whose history the checks compare against: the connected wallet when
+  // there is one, otherwise the read-only "checking as" address.
+  const checkOwner = owner ?? (checkAsValid ? checkAsTrimmed : undefined);
+  const checkingAsReadOnly = !owner && checkAsValid ? checkAsTrimmed : undefined;
 
   const effectiveMint = mint === "custom" ? customMint : mint;
   const selectedSymbol = KNOWN_TOKENS.find((t) => t.mint === effectiveMint)?.symbol
@@ -139,7 +158,7 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
     setStep(0);
     try {
       const res = await runCheck({
-        owner,
+        owner: useDemo ? undefined : checkOwner,
         recipient: recipientAddress,
         mint: useDemo ? "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" : effectiveMint,
         amount: useDemo ? 10 : Number(amount),
@@ -173,6 +192,10 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
       setError("Enter an amount greater than zero.");
       return;
     }
+    if (!owner && checkAsTrimmed !== "" && !checkAsValid) {
+      setError("That check-as address does not look like a Solana address. Paste the full address, or clear it.");
+      return;
+    }
     void doCheck(recipient);
   }
 
@@ -183,6 +206,7 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
 
   if (result) {
     return <ResultView result={result} demo={demo} recipient={recipient} mint={effectiveMint} amount={amount} currency={currency} contacts={contacts}
+      checkingAs={demo ? undefined : checkingAsReadOnly}
       insufficient={demo ? false : insufficient} balanceLabel={demo ? null : balanceLabel} solBalance={demo ? null : solBalance}
       onBack={() => setResult(null)}
       onSendInstead={(addr) => { setRecipient(addr); setResult(null); void doCheck(addr); }}
@@ -278,7 +302,26 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
             {loading ? "Running checks…" : "Run checks"}
           </button>
           <p style={{ color: "var(--muted)", fontSize: 14, marginBottom: 0 }}>Nothing is sent until you approve it in your wallet.</p>
-          {!owner && <p style={{ color: "var(--muted)", fontSize: 14 }}>Connect your wallet so we can compare with people you've paid. Without it, checks run against your saved contacts only.</p>}
+          {!owner && (
+            <div style={{ marginTop: 14 }}>
+              {checkingAsReadOnly ? (
+                <p style={{ color: "var(--text-2)", fontSize: 14, margin: 0 }}>
+                  Checking as <strong className="mono">{checkingAsReadOnly.slice(0, 4)}…{checkingAsReadOnly.slice(-3)}</strong> (read only).{" "}
+                  Checks compare against this wallet's payment history. Nothing can be signed as this address.{" "}
+                  <a href="#" onClick={(e) => { e.preventDefault(); setCheckAs(""); onClearReadOnlyOwner?.(); }}>change</a>
+                </p>
+              ) : (
+                <>
+                  <label htmlFor="check-as">Check as wallet (read only, optional)</label>
+                  <input id="check-as" className="input mono" value={checkAs} onChange={(e) => setCheckAs(e.target.value.trim())} placeholder="Paste a wallet address to check as" autoComplete="off" />
+                  <p style={{ color: "var(--muted)", fontSize: 14 }}>
+                    Connect your wallet, or paste any wallet address here, so we can compare with people that wallet has paid.
+                    Read only: nothing can be signed as this address. Without either, checks run against your saved contacts only.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -449,11 +492,12 @@ function SendFlow({ recipient, mint, amount, symbol, value, demo, recipientName,
   );
 }
 
-function ResultView({ result, demo, recipient, mint, amount, currency, contacts, onBack, onSendInstead, onReport, reported, onSaveContact, saved, onSent, insufficient = false, balanceLabel = null, solBalance = null }: {
+function ResultView({ result, demo, recipient, mint, amount, currency, contacts, onBack, onSendInstead, onReport, reported, onSaveContact, saved, onSent, insufficient = false, balanceLabel = null, solBalance = null, checkingAs }: {
   result: CheckResponse; demo: boolean; recipient: string; mint: string; amount: string; currency: string; contacts: SavedContact[];
   onBack: () => void; onSendInstead: (addr: string) => void; onReport: () => void; reported: boolean;
   onSaveContact: () => void; saved: boolean; onSent: (signature: string) => void;
   insufficient?: boolean; balanceLabel?: string | null; solBalance?: number | null;
+  checkingAs?: string;
 }) {
   const blocked = result.verdict === "block";
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -465,6 +509,12 @@ function ResultView({ result, demo, recipient, mint, amount, currency, contacts,
   return (
     <div>
       {demo && <p style={{ color: "var(--muted)", fontSize: 14 }}>Demo data — not a real poisoning case.</p>}
+      {checkingAs && (
+        <p style={{ color: "var(--text-2)", fontSize: 14 }}>
+          Checking as <strong className="mono">{checkingAs.slice(0, 4)}…{checkingAs.slice(-3)}</strong> (read only).
+          This compares against that wallet's payment history. To actually send, connect your own wallet.
+        </p>
+      )}
       {blocked ? (
         <div className="banner banner-danger">
           <h2 style={{ fontSize: 28 }}>✕ Stop. This looks like a copied address.</h2>

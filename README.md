@@ -14,17 +14,24 @@ Safe Send checks the whole Solana recipient address against people you have paid
   Long Tail hackathon, Consumer Apps track · Team Verdikt Labs · Solana mainnet-beta · Token data by CoinGecko
 </p>
 
+> **For judges, in 60 seconds**
+> Live app: [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site), no wallet or install needed.
+> Scan Me `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`: expect 1 lookalike, Ada's Shop as the only trusted contact, balances priced by CoinGecko.
+> Click **Check a payment from this wallet**, paste lookalike `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf`, USDT, amount 1: expect **block**, C1 and C2 fail.
+> Check Ada's Shop `3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf` with real USDC instead: expect caution on 11 Dec only for recipient age, then a clean **pass** after 12 Dec 08:46 WAT.
+> Demo video: recorded locally under 3 minutes, upload and link pending final approval and the clean-pass recording after 12 Dec 08:46 WAT.
+
 ## Try it
 
 | Link | What it is | Status |
 |---|---|---|
 | [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site) | The live app: Check, Scan wallet, and Contacts | Live, verified 11 Dec 2026, health shows CoinGecko on, demo off |
-| Demo video | Under 3 minutes, using the real demo wallets below | Not recorded yet, script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) |
+| Demo video | Under 3 minutes, using the real demo wallets below | Recorded locally, upload and link pending final approval; clean-pass recording after 12 Dec 08:46 WAT, script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) |
 | [Demo runbook](docs/DEMO.md) | The real poisoning case, step by step, with every signature | Done, block verified on 11 Dec 2026 |
 | [Deployment guide](docs/DEPLOY.md) | Vercel, environment variables, domain, and post-deploy checks | Done, deployed and verified live on 11 Dec 2026 |
 
 > The live app is real and verified. Only the video link is still a
-> placeholder, until the recording is done. Everything else on this page,
+> placeholder, until the recording is uploaded and linked. Everything else on this page,
 > including the demo wallets, the transactions, and the block, is real and
 > can be checked on Solscan today.
 
@@ -33,18 +40,28 @@ is configured on the server, and this path was verified live on
 11 Dec 2026:
 
 1. Open **Scan wallet** and paste the demo **Me** address,
-   `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`. It is read only. You
-   should see one lookalike address pretending to be Ada's Shop, and Ada's
-   Shop listed under people Me has paid.
-2. Open **Check**, paste the lookalike address,
-   `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf`, choose USDT, enter an
-   amount, and run the checks. You should see a block, with the
-   whole-address comparison and the planted dust evidence.
-3. Check Ada's Shop instead, for example 0.05 USDT. On 11 Dec 2026 that
-   path is a caution, not a pure pass: the address, dust, token, and value
-   checks pass, while the recipient-age check warns because Ada's Shop is
-   less than a day old, and the token-risk check warns about USDT mint,
-   freeze, and top holders. Nothing is sent until a wallet approves it.
+   `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`, then click **Scan**. It
+   is read only. You should see balances priced by CoinGecko, one
+   lookalike address pretending to be Ada's Shop, and Ada's Shop listed
+   under people Me has paid.
+2. Click **Check a payment from this wallet**. The Check page opens with
+   "Checking as `CgTc…GJA` (read only)", so the checks compare against
+   Me's payment history with no wallet connected and nothing signable.
+   Paste the lookalike address,
+   `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf`, choose USDT, enter
+   amount 1, and run the checks. You should see a **block**, C1 and C2
+   fail, with the whole-address comparison and the planted dust evidence.
+   The optional "Check as wallet (read only)" field on the Check page
+   does the same thing if you start there.
+3. Check Ada's Shop instead, `3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf`,
+   for example 0.05 USDC. On 11 Dec 2026 that path is a caution only
+   because Ada's Shop is less than a day old; the address, dust, token,
+   value, and token-risk checks pass, and it becomes a clean pass after
+   12 Dec 08:46 WAT. With USDT it stays a caution because CoinGecko
+   reports the top 10 holders own about 61 percent, which C6 still
+   warns on. Issuer mint and freeze authority for USDC and USDT are
+   shown as expected issuer control, not a warning. Nothing is sent
+   until a wallet approves it.
 
 The app also has a **Try the demo** button. It uses a clearly labelled
 fixture, and the screens say "Demo data, not a real poisoning case". No
@@ -66,7 +83,7 @@ this README are real mainnet wallets with real transactions.
 | Chain | Solana mainnet-beta, because the CoinGecko token data and the poisoning history are mainnet data |
 | Data | CoinGecko Pro API for token identity, price, liquidity, and risk; Solana RPC for wallet history |
 | Proof | A real lookalike planted real dust 4 seconds after a real 1 USDT payment, and Safe Send blocks it, see [the demo proof](#real-demo-proof) |
-| Tests | 80 passing: 46 core, 12 API, 22 web, plus a clean web build |
+| Tests | 91 passing: 56 core, 13 API, 22 web, plus a clean web build |
 | Hosting | Vercel, at `safesend.verdiktlabs.site`, live and verified 11 Dec 2026 |
 | Hackathon | Long Tail, CoinGecko API and Superteam on Solana, Consumer Apps track, team Verdikt Labs, submissions close 15 Dec 2026, 23:59 UTC |
 
@@ -248,7 +265,7 @@ flowchart TD
 | C3, real token | Is this mint the real coin? | Fail when the name or symbol matches a known coin but the mint is not the canonical mint. Warn on an unknown mint with no price or pools | CoinGecko |
 | C4, recipient activity | Has this address ever received a real payment? | Warn when it never has, or when it is under 24 hours old. Fail on a dust-spray pattern | Solana history |
 | C5, value | What is this worth, in plain money? | Warn when more than $1,000 goes to a first-time recipient | CoinGecko price |
-| C6, token risk | Is this token risky to hold or accept? | Warn on mint or freeze authority still set, liquidity under $10,000, or top 10 holders above 50 percent | CoinGecko |
+| C6, token risk | Is this token risky to hold or accept? | Warn on mint or freeze authority still set, liquidity under $10,000, or top 10 holders above 50 percent. Curated issuer stablecoins (USDC, USDT, PYUSD, EURC) show mint and freeze as expected issuer control instead of a warning; liquidity and holder checks still warn | CoinGecko |
 
 The verdict is simple on purpose, so it can be explained in one line on
 the screen: any fail blocks, any warning cautions, and everything passing
@@ -458,7 +475,7 @@ routes return a plain 503 that says what is missing.
 | Core | TypeScript, strict, no network, Vitest |
 | Data | CoinGecko Pro API, Solana mainnet-beta RPC |
 | Hosting | Vercel, static web build plus a serverless API entry, custom domain `safesend.verdiktlabs.site` |
-| Tests | Vitest across core, API, and web, 80 tests |
+| Tests | Vitest across core, API, and web, 91 tests |
 
 ```text
 safe-send/
@@ -569,14 +586,14 @@ skipped, and it never prints a key.
 ## Tests and verification
 
 ```sh
-npm test               # 80 tests: 46 core, 12 API, 22 web
+npm test               # 91 tests: 56 core, 13 API, 22 web
 npm run build          # core, API, and web builds
 ```
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Core, `packages/core` | 46 | Address comparison and highlighting, canonical-mint matching, checks C1 to C6 including the 3 plus 2 demo case, token risk flags, wallet scan aggregation |
-| API, `apps/api` | 12 | Health, check validation, the demo block, the demo scan, token route without a key, unknown routes, and the history-reader regression tests |
+| Core, `packages/core` | 56 | Address comparison and highlighting, canonical-mint matching including duplicate-symbol bridged variants, checks C1 to C6 including the 3 plus 2 demo case, issuer-stablecoin risk flags, recipient age from a supplied clock, wallet scan aggregation |
+| API, `apps/api` | 13 | Health, check validation, the demo block, the demo scan, token route without a key, unknown routes, history-reader regression tests, and a mocked CoinGecko duplicate-symbol list proving real USDC is not blocked |
 | Web, `apps/web` | 22 | Balance formatting and insufficient-balance logic, send amount conversion with no float error, token-account creation and rent, refusal when the payer holds no such token, the SOL path, simulation pass and refusal, contacts import parsing |
 
 Verification beyond the test suite, in the order it happened:

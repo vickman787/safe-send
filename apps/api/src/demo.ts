@@ -30,6 +30,7 @@ export function demoCheck(): RunChecksOutput & { demo: true } {
     tokenInfo: USDC_INFO,
     recipientStats: { address: DEMO.lookalike, receivedNonDustCount: 0, sentCount: 1, sentToDistinctCount: 1, onlyTinySends: true },
     canonical: SEED_CANONICAL, historyAvailable: true,
+    now: Date.parse("2026-12-02T10:05:00Z"),
   });
   return { ...out, demo: true as const };
 }

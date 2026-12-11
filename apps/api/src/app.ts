@@ -135,6 +135,7 @@ export function createApp(env: AppEnv): Hono {
         recipient: body.recipient, mint: body.mint, amount: body.amount, currency: body.currency,
         trusted: history.trusted, incoming: history.incoming, outgoingToTrusted: history.outgoing,
         tokenInfo: token.info, recipientStats, canonical, historyAvailable: history.historyAvailable,
+        now: Date.now(),
       });
       const result = {
         ...out, demo: false,

@@ -8,9 +8,12 @@ export interface CanonicalCoin {
 }
 
 /**
- * Seed list of well-known Solana mints. This is a fallback only: at runtime the
- * API builds the authoritative map from CoinGecko `/coins/list?include_platform=true`
- * and the token's own `/coins/solana/contract/{mint}` lookup. If CoinGecko says
+ * Curated well-known Solana mints, in preferred-id order. At runtime the API
+ * builds the authoritative list from CoinGecko
+ * `/coins/list?include_platform=true` and the token's own
+ * `/coins/solana/contract/{mint}` lookup; this seed list is the fallback and
+ * the preferred-id list used to name the "real" mint when several listed
+ * coins share one symbol (bridged/wrapped variants). If CoinGecko says
  * otherwise, CoinGecko wins.
  */
 export const SEED_CANONICAL: CanonicalCoin[] = [
@@ -20,6 +23,17 @@ export const SEED_CANONICAL: CanonicalCoin[] = [
   { id: "jupiter", symbol: "JUP", name: "Jupiter", solanaMint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
   { id: "raydium", symbol: "RAY", name: "Raydium", solanaMint: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R" },
   { id: "bonk", symbol: "BONK", name: "Bonk", solanaMint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
+];
+
+/**
+ * CoinGecko ids preferred when several listed coins share a symbol or name.
+ * SEED_CANONICAL ids come first; aliases follow for ids CoinGecko has used
+ * for the same project.
+ */
+export const PREFERRED_COIN_IDS: string[] = [
+  ...SEED_CANONICAL.map((c) => c.id),
+  "jupiter-exchange-solana",
+  "wrapped-solana",
 ];
 
 export function buildCanonicalMap(coins: CanonicalCoin[]): Map<string, CanonicalCoin[]> {
@@ -41,11 +55,26 @@ export function findCanonicalByMint(coins: CanonicalCoin[], mint: string): Canon
   return coins.find((c) => c.solanaMint === mint);
 }
 
-/** True when the symbol/name matches a known coin but the mint is not its canonical mint. */
+/**
+ * The preferred listed coin for a symbol/name, when the mint is an impostor.
+ *
+ * Many listed coins share one symbol (bridged/wrapped USDC and USDT variants
+ * all appear in CoinGecko's list), so list order must never decide: if ANY
+ * candidate with that symbol or name carries this mint, the token is listed
+ * and is not an impostor. When no candidate carries the mint, the "real"
+ * mint reported is the preferred curated candidate; with no preferred
+ * candidate, skip the impostor claim rather than guess which of several
+ * same-symbol coins the token is pretending to be.
+ */
 export function isImpostorMint(coins: CanonicalCoin[], symbol: string, name: string | undefined, mint: string): CanonicalCoin | undefined {
   const bySymbol = findCanonicalBySymbol(buildCanonicalMap(coins), symbol);
   const byName = name ? coins.filter((c) => foldName(c.name) === foldName(name)) : [];
-  const match = bySymbol[0] ?? byName[0];
-  if (!match) return undefined;
-  return match.solanaMint === mint ? undefined : match;
+  const candidates = [...bySymbol, ...byName.filter((c) => !bySymbol.includes(c))];
+  if (candidates.length === 0) return undefined;
+  if (candidates.some((c) => c.solanaMint === mint)) return undefined;
+  for (const id of PREFERRED_COIN_IDS) {
+    const preferred = candidates.find((c) => c.id === id);
+    if (preferred) return preferred;
+  }
+  return undefined;
 }

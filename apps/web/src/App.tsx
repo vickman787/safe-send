@@ -14,6 +14,10 @@ function Shell() {
   const { publicKey, disconnect } = useWallet();
   const [page, setPage] = useState<Page>("check");
   const [theme, setTheme] = useState<Theme>(() => initialTheme());
+  // Read-only "checking as" owner from a wallet scan (judge path, fix 2).
+  // No wallet is connected and nothing can be signed as this address; it
+  // only tells the checks whose payment history to compare against.
+  const [readOnlyOwner, setReadOnlyOwner] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     applyTheme(theme);
@@ -52,8 +56,15 @@ function Shell() {
       </header>
 
       <main style={{ maxWidth: 1120, margin: "0 auto", padding: "24px 32px", width: "100%", boxSizing: "border-box", flex: 1 }}>
-        {page === "check" && <CheckPage owner={owner} onScan={() => setPage("scan")} />}
-        {page === "scan" && <ScanPage owner={owner} />}
+        {page === "check" && (
+          <CheckPage owner={owner} readOnlyOwner={readOnlyOwner}
+            onClearReadOnlyOwner={() => setReadOnlyOwner(undefined)}
+            onScan={() => setPage("scan")} />
+        )}
+        {page === "scan" && (
+          <ScanPage owner={owner}
+            onCheckFromWallet={(address) => { setReadOnlyOwner(address); setPage("check"); }} />
+        )}
         {page === "contacts" && <ContactsPage />}
       </main>
 

@@ -195,3 +195,37 @@
   and stays labelled demo.
 - Tests: 79 passing (46 core, 12 API, 22 web), typecheck clean, web
   build clean.
+
+## 11 Dec 2026, judge-review fixes 1 to 5
+
+- Fix 1, critical: duplicate CoinGecko symbols no longer block real
+  tokens. A listed mint passes C3 first, any same-symbol candidate
+  carrying the mint means not an impostor, and an unlisted impostor
+  reports the preferred curated mint (real USDC `EPjFW...`, not a bridged
+  variant). Core and mocked-API regression tests cover bridged-first
+  USDC, tether-second USDT, and a listed long-tail symbol collision.
+- Fix 2: Scan page now has "Check a payment from this wallet", opening
+  Check with the scanned address as read-only owner ("Checking as
+  CgTc...GJA (read only)", with a change link), plus an optional
+  "Check as wallet (read only)" field on Check. No wallet connection is
+  needed for the judge path Scan Me, then Check lookalike, then block,
+  and nothing can be signed as the read-only address.
+- Fix 3: C6 no longer warns on mint/freeze authority for curated issuer
+  stablecoins USDC, USDT, PYUSD, and EURC (PYUSD and EURC Solana mints
+  confirmed from CoinGecko, coin ids paypal-usd and euro-coin). It shows
+  issuer control as an info line. Liquidity and holder checks still
+  warn, so USDT still cautions on about 61 percent top-10 holders,
+  while USDC passes C6.
+- Fix 4: Open Graph and Twitter card tags added to `apps/web/index.html`,
+  pointing at `https://safesend.verdiktlabs.site/social-preview.png`.
+  The 1280x640 image is copied to `apps/web/public/social-preview.png`
+  locally; the binary still needs uploading to GitHub before the live
+  image URL can return 200 from a GitHub deploy.
+- Fix 5: core C4 takes `now` from the caller, the API supplies it, and
+  core no longer reads the clock. README gained a "For judges, in 60
+  seconds" box and an exact no-wallet judge path. Video is recorded
+  locally, not uploaded or linked yet; the clean-pass recording waits
+  until after 12 Dec 08:46 WAT, and no real in-app send was done in
+  this fix pass.
+- Tests after each fix, final suite 91 passing: 56 core, 13 API,
+  22 web.

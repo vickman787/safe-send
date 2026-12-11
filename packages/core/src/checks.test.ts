@@ -85,20 +85,62 @@ describe("C3 real token", () => {
   it("warns when CoinGecko did not answer", () => {
     expect(checkToken(usdcInfo.mint, null, SEED_CANONICAL).status).toBe("warn");
   });
+  it("passes real USDC when a bridged USDC is listed first (fix 1)", () => {
+    const canonical = [
+      { id: "bridged-usdc-example", symbol: "USDC", name: "Bridged USD Coin", solanaMint: "F3UfckxLPtCmFQZ8WDkDsYiwDHFzpdFrC1sfNkEofJH1" },
+      { id: "usd-coin", symbol: "USDC", name: "USD Coin", solanaMint: usdcInfo.mint },
+    ];
+    const r = checkToken(usdcInfo.mint, usdcInfo, canonical);
+    expect(r.status).toBe("pass");
+    expect(r.title).toBe("Your token is real USDC");
+  });
+  it("fails an unlisted USDC and reports the real EPjFW mint, not the bridged one", () => {
+    const canonical = [
+      { id: "bridged-usdc-example", symbol: "USDC", name: "Bridged USD Coin", solanaMint: "F3UfckxLPtCmFQZ8WDkDsYiwDHFzpdFrC1sfNkEofJH1" },
+      { id: "usd-coin", symbol: "USDC", name: "USD Coin", solanaMint: usdcInfo.mint },
+    ];
+    const fake: TokenInfoInput = { mint: "Fake1111111111111111111111111111111111111", name: "USD Coin", symbol: "USDC", coingeckoCoinId: null, priceUsd: null, liquidityUsd: 0 };
+    const r = checkToken(fake.mint, fake, canonical);
+    expect(r.status).toBe("fail");
+    expect(r.detail).toContain(usdcInfo.mint);
+    expect(r.detail).not.toContain("F3UfckxLPtCmFQZ8WDkDsYiwDHFzpdFrC1sfNkEofJH1");
+    expect(r.evidence).toContain(usdcInfo.mint);
+  });
+  it("passes real USDT when tether is listed second, and a listed long-tail symbol collision", () => {
+    const usdtMint = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
+    const dupUsdt = [
+      { id: "bridged-usdt-example", symbol: "USDT", name: "Bridged Tether", solanaMint: "BridgedUsdtMint111111111111111111111111111" },
+      { id: "tether", symbol: "USDT", name: "Tether", solanaMint: usdtMint },
+    ];
+    const usdtInfo: TokenInfoInput = { mint: usdtMint, name: "Tether", symbol: "USDT", coingeckoCoinId: "tether", priceUsd: 1, liquidityUsd: 1_000_000_000 };
+    expect(checkToken(usdtMint, usdtInfo, dupUsdt).status).toBe("pass");
+
+    const longTail = [
+      { id: "alpha-one", symbol: "ALPHA", name: "Alpha One", solanaMint: "AlphaOneMint111111111111111111111111111111" },
+      { id: "alpha-two", symbol: "ALPHA", name: "Alpha Two", solanaMint: "AlphaTwoMint111111111111111111111111111111" },
+    ];
+    const alphaInfo: TokenInfoInput = { mint: "AlphaTwoMint111111111111111111111111111111", name: "Alpha Two", symbol: "ALPHA", coingeckoCoinId: "alpha-two", priceUsd: 0.5, liquidityUsd: 50_000 };
+    expect(checkToken(alphaInfo.mint, alphaInfo, longTail).status).toBe("pass");
+  });
 });
 
 describe("C4 recipient activity", () => {
   it("warns for a recipient that never received a real payment", () => {
-    const r = checkRecipientActivity({ address: LOOKALIKE_44, receivedNonDustCount: 0, sentCount: 0, sentToDistinctCount: 0, onlyTinySends: false });
+    const r = checkRecipientActivity({ address: LOOKALIKE_44, receivedNonDustCount: 0, sentCount: 0, sentToDistinctCount: 0, onlyTinySends: false }, Date.parse("2026-12-11T12:00:00Z"));
     expect(r.status).toBe("warn");
   });
   it("fails for an address that only sends tiny amounts to many wallets", () => {
-    const r = checkRecipientActivity({ address: LOOKALIKE_44, receivedNonDustCount: 0, sentCount: 40, sentToDistinctCount: 38, onlyTinySends: true });
+    const r = checkRecipientActivity({ address: LOOKALIKE_44, receivedNonDustCount: 0, sentCount: 40, sentToDistinctCount: 38, onlyTinySends: true }, Date.parse("2026-12-11T12:00:00Z"));
     expect(r.status).toBe("fail");
   });
   it("passes an active recipient", () => {
-    const r = checkRecipientActivity({ address: ADA, firstSeenAt: "2026-01-01T00:00:00Z", receivedNonDustCount: 12, sentCount: 5, sentToDistinctCount: 4, onlyTinySends: false });
+    const r = checkRecipientActivity({ address: ADA, firstSeenAt: "2026-01-01T00:00:00Z", receivedNonDustCount: 12, sentCount: 5, sentToDistinctCount: 4, onlyTinySends: false }, Date.parse("2026-12-11T12:00:00Z"));
     expect(r.status).toBe("pass");
+  });
+  it("warns under a day old using the supplied now, and passes after 24 hours (fix 5)", () => {
+    const stats = { address: ADA, firstSeenAt: "2026-12-11T07:46:02Z", receivedNonDustCount: 1, sentCount: 0, sentToDistinctCount: 0, onlyTinySends: false };
+    expect(checkRecipientActivity(stats, Date.parse("2026-12-11T12:00:00Z")).status).toBe("warn");
+    expect(checkRecipientActivity(stats, Date.parse("2026-12-12T07:46:03Z")).status).toBe("pass");
   });
 });
 
@@ -121,9 +163,32 @@ describe("C6 token risk", () => {
     expect(checkTokenRisk(usdcInfo, "USDC").status).toBe("pass");
     expect(tokenRiskFlags(usdcInfo)).toEqual([]);
   });
-  it("warns when mint authority is still set", () => {
-    expect(checkTokenRisk({ ...usdcInfo, mintAuthorityRevoked: false }, "USDC").status).toBe("warn");
-    expect(tokenRiskFlags({ ...usdcInfo, mintAuthorityRevoked: false })[0]).toContain("make more of it");
+  it("warns when mint authority is still set on a non-issuer token", () => {
+    const other = { ...usdcInfo, mint: "OtherMint111111111111111111111111111111111", symbol: "OTH", mintAuthorityRevoked: false };
+    expect(checkTokenRisk(other, "OTH").status).toBe("warn");
+    expect(tokenRiskFlags(other)[0]).toContain("make more of it");
+  });
+  it("does not warn on mint/freeze for issuer stablecoins, and says why (fix 3)", () => {
+    const usdc = { ...usdcInfo, mintAuthorityRevoked: false, freezeAuthorityRevoked: false, top10HoldersPct: 41 };
+    const r = checkTokenRisk(usdc, "USDC");
+    expect(r.status).toBe("pass");
+    expect(r.detail).toContain("Issuer-controlled, as expected for USDC: Circle can freeze and mint.");
+    expect(tokenRiskFlags(usdc)).toEqual([]);
+
+    const usdt = { ...usdcInfo, mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", symbol: "USDT", name: "Tether", mintAuthorityRevoked: false, freezeAuthorityRevoked: false, top10HoldersPct: 40 };
+    expect(checkTokenRisk(usdt, "USDT").status).toBe("pass");
+    expect(checkTokenRisk(usdt, "USDT").detail).toContain("Tether can freeze and mint");
+  });
+  it("still warns on holder concentration and low liquidity for issuer stablecoins", () => {
+    // Real USDT top-10 holders are about 61%, so this check still warns;
+    // fix 3 keeps liquidity and holder checks.
+    const usdt = { ...usdcInfo, mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", symbol: "USDT", mintAuthorityRevoked: false, freezeAuthorityRevoked: false, top10HoldersPct: 61 };
+    const r = checkTokenRisk(usdt, "USDT");
+    expect(r.status).toBe("warn");
+    expect(r.detail).toContain("61.0%");
+    expect(r.detail).toContain("Issuer-controlled");
+    expect(r.detail).not.toContain("make more of it");
+    expect(tokenRiskFlags({ ...usdt, liquidityUsd: 500 })).toHaveLength(2);
   });
   it("warns on low liquidity and high holder concentration", () => {
     const r = checkTokenRisk({ ...usdcInfo, liquidityUsd: 500, top10HoldersPct: 80 }, "USDC");
@@ -153,7 +218,7 @@ describe("runChecks end to end", () => {
       outgoingToTrusted: [{ from: ME, to: ADA, symbol: "USDC", amount: 10, amountUsd: 10, timestamp: "2026-12-02T10:00:00Z" }],
       tokenInfo: usdcInfo,
       recipientStats: { address: LOOKALIKE_32, receivedNonDustCount: 0, sentCount: 1, sentToDistinctCount: 1, onlyTinySends: true },
-      canonical: SEED_CANONICAL, historyAvailable: true,
+      canonical: SEED_CANONICAL, historyAvailable: true, now: Date.parse("2026-12-11T12:00:00Z"),
     });
     expect(out.verdict).toBe("block");
     expect(out.checks.find((c) => c.id === "C1")?.status).toBe("fail");
@@ -167,7 +232,7 @@ describe("runChecks end to end", () => {
       outgoingToTrusted: [{ from: ME, to: ADA, symbol: "USDC", amount: 10, amountUsd: 10, timestamp: "2026-12-02T10:00:00Z" }],
       tokenInfo: usdcInfo,
       recipientStats: { address: ADA, firstSeenAt: "2026-01-01T00:00:00Z", receivedNonDustCount: 12, sentCount: 5, sentToDistinctCount: 4, onlyTinySends: false },
-      canonical: SEED_CANONICAL, historyAvailable: true,
+      canonical: SEED_CANONICAL, historyAvailable: true, now: Date.parse("2026-12-11T12:00:00Z"),
     });
     expect(out.verdict).toBe("pass");
     expect(out.valueUsd).toBe(250);

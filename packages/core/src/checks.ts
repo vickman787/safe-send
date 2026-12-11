@@ -160,6 +160,22 @@ export function checkToken(mint: string, info: TokenInfoInput | null, canonical:
   if (!info) {
     return { id: "C3", status: "warn", source: "coingecko", title: "Token could not be checked", detail: "CoinGecko did not answer for this token, so it could not be verified. Do not send until it can be checked.", evidence: [mint] };
   }
+  // Listed first: if CoinGecko lists this exact mint (by mint, or by the
+  // coin id whose Solana mint this is), the token is real, however many
+  // other listed coins share its symbol. The impostor test below is only
+  // for mints CoinGecko does not list.
+  const listedByMint = findCanonicalByMint(canonical, mint);
+  const listedById = info.coingeckoCoinId
+    ? canonical.find((c) => c.id === info.coingeckoCoinId && c.solanaMint === mint)
+    : undefined;
+  if (listedByMint || listedById) {
+    return {
+      id: "C3", status: "pass", source: "coingecko",
+      title: `Your token is real ${info.symbol ?? "token"}`,
+      detail: `${mint} is the real ${info.symbol ?? ""} address${info.priceUsd !== undefined && info.priceUsd !== null ? `, $${info.priceUsd.toFixed(2)}` : ""}. Verified by CoinGecko.`,
+      evidence: [mint],
+    };
+  }
   const impostor = info.symbol ? isImpostorMint(canonical, info.symbol, info.name, mint) : undefined;
   if (impostor) {
     return {
@@ -169,8 +185,7 @@ export function checkToken(mint: string, info: TokenInfoInput | null, canonical:
       evidence: [mint, impostor.solanaMint],
     };
   }
-  const known = info.coingeckoCoinId ? findCanonicalByMint(canonical, mint) : undefined;
-  if (known || info.coingeckoCoinId) {
+  if (info.coingeckoCoinId) {
     return {
       id: "C3", status: "pass", source: "coingecko",
       title: `Your token is real ${info.symbol ?? "token"}`,
@@ -184,8 +199,11 @@ export function checkToken(mint: string, info: TokenInfoInput | null, canonical:
   return { id: "C3", status: "pass", source: "coingecko", title: "Token looks real", detail: `CoinGecko lists this token${info.priceUsd ? ` at $${info.priceUsd.toFixed(4)}` : ""}.`, evidence: [mint] };
 }
 
-/** C4 — Recipient activity. */
-export function checkRecipientActivity(stats: RecipientStats | null): CheckResult {
+/**
+ * C4 — Recipient activity. `now` is supplied by the caller (the API passes
+ * the current time); core never reads the clock itself.
+ */
+export function checkRecipientActivity(stats: RecipientStats | null, now: number): CheckResult {
   if (!stats) {
     return { id: "C4", status: "warn", source: "solana", title: "Recipient activity could not be checked", detail: "The recipient's history could not be read.", evidence: [] };
   }
@@ -195,7 +213,7 @@ export function checkRecipientActivity(stats: RecipientStats | null): CheckResul
   if (stats.receivedNonDustCount === 0) {
     return { id: "C4", status: "warn", source: "solana", title: "This address has never received a real payment", detail: "No one has ever sent it a real amount. It may be brand new, or it may be a copied address.", evidence: [stats.address] };
   }
-  const ageH = stats.firstSeenAt ? (Date.now() - new Date(stats.firstSeenAt).getTime()) / 3600000 : undefined;
+  const ageH = stats.firstSeenAt ? (now - new Date(stats.firstSeenAt).getTime()) / 3600000 : undefined;
   if (ageH !== undefined && ageH < 24) {
     return { id: "C4", status: "warn", source: "solana", title: "This address is less than a day old", detail: "It first appeared recently. New addresses are not proof of a scam, but be careful with a first payment.", evidence: [stats.address] };
   }
@@ -214,12 +232,32 @@ export function checkValue(amount: number, priceUsd: number | null | undefined, 
   return { id: "C5", status: "pass", source: "coingecko", title: "Value shown in plain money", detail: `About $${valueUsd.toFixed(2)} (${currency}).`, evidence: [`$${valueUsd.toFixed(2)}`], valueUsd };
 }
 
+/**
+ * Curated issuer-backed stablecoins (fix 3). Mint and freeze authority are
+ * normal for these: the issuer must be able to mint, redeem, and freeze
+ * under legal process, so warning on every everyday USDC/USDT payment only
+ * teaches people to ignore warnings. Liquidity and holder-concentration
+ * checks still apply. PYUSD and EURC Solana mints confirmed from CoinGecko
+ * on 11 Dec 2026 (coin ids paypal-usd and euro-coin, C3 pass live).
+ */
+export const ISSUER_STABLECOINS: Record<string, { symbol: string; issuer: string }> = {
+  EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: { symbol: "USDC", issuer: "Circle" },
+  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: { symbol: "USDT", issuer: "Tether" },
+  "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo": { symbol: "PYUSD", issuer: "PayPal" },
+  HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr: { symbol: "EURC", issuer: "Circle" },
+};
+
+export function issuerStablecoin(mint: string | undefined): { symbol: string; issuer: string } | undefined {
+  return mint ? ISSUER_STABLECOINS[mint] : undefined;
+}
+
 /** Plain-language C6 risk flags for a token, shared by the C6 check and the wallet scan. */
 export function tokenRiskFlags(info: TokenInfoInput | null): string[] {
   if (!info) return [];
   const problems: string[] = [];
-  if (info.mintAuthorityRevoked === false) problems.push("whoever made this token can still make more of it");
-  if (info.freezeAuthorityRevoked === false) problems.push("whoever made this token can still freeze it in your wallet");
+  const issuerStable = issuerStablecoin(info.mint);
+  if (!issuerStable && info.mintAuthorityRevoked === false) problems.push("whoever made this token can still make more of it");
+  if (!issuerStable && info.freezeAuthorityRevoked === false) problems.push("whoever made this token can still freeze it in your wallet");
   if (info.liquidityUsd !== null && info.liquidityUsd !== undefined && info.liquidityUsd < LOW_LIQUIDITY_USD) {
     problems.push(`it has only about $${Math.round(info.liquidityUsd).toLocaleString()} of liquidity, so it may be hard to sell`);
   }
@@ -235,10 +273,22 @@ export function checkTokenRisk(info: TokenInfoInput | null, symbol: string): Che
     return { id: "C6", status: "warn", source: "coingecko", title: "Token risk could not be checked", detail: "No token data was available.", evidence: [] };
   }
   const problems = tokenRiskFlags(info);
+  const issuerStable = issuerStablecoin(info.mint);
+  const issuerNote = issuerStable
+    ? `Issuer-controlled, as expected for ${issuerStable.symbol}: ${issuerStable.issuer} can freeze and mint.`
+    : undefined;
   if (problems.length === 0) {
-    return { id: "C6", status: "pass", source: "coingecko", title: "No token risk flags", detail: `${symbol} shows no mint, freeze, liquidity or holder-concentration warnings.`, evidence: [] };
+    return {
+      id: "C6", status: "pass", source: "coingecko", title: "No token risk flags",
+      detail: issuerNote ?? `${symbol} shows no mint, freeze, liquidity or holder-concentration warnings.`,
+      evidence: issuerNote ? [issuerNote] : [],
+    };
   }
-  return { id: "C6", status: "warn", source: "coingecko", title: "Token risk flags", detail: `For ${symbol}: ${problems.join("; ")}.`, evidence: problems };
+  return {
+    id: "C6", status: "warn", source: "coingecko", title: "Token risk flags",
+    detail: `For ${symbol}: ${problems.join("; ")}.${issuerNote ? ` ${issuerNote}` : ""}`,
+    evidence: problems,
+  };
 }
 
 export interface RunChecksInput {
@@ -254,6 +304,8 @@ export interface RunChecksInput {
   recipientStats: RecipientStats | null;
   canonical: CanonicalCoin[];
   historyAvailable: boolean;
+  /** Current time in epoch ms, supplied by the caller. Core reads no clock. */
+  now: number;
 }
 
 export interface RunChecksOutput {
@@ -268,7 +320,7 @@ export function runChecks(input: RunChecksInput): RunChecksOutput {
   const planted = checkPlanted(input.recipient, input.incoming, input.outgoingToTrusted);
   const c1 = checkLookalike(input.recipient, input.trusted, planted.planted, input.historyAvailable);
   const c3 = checkToken(input.mint, input.tokenInfo, input.canonical);
-  const c4 = checkRecipientActivity(input.recipientStats);
+  const c4 = checkRecipientActivity(input.recipientStats, input.now);
   const isFirstTime = !input.trusted.some((c) => c.address === input.recipient);
   const c5 = checkValue(input.amount, input.tokenInfo?.priceUsd, input.currency, isFirstTime);
   const c6 = checkTokenRisk(input.tokenInfo, input.tokenInfo?.symbol ?? "token");

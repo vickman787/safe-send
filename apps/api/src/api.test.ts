@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
 
 const app = createApp({ solanaRpcUrl: "https://api.mainnet-beta.solana.com" }); // no key: live calls 503, demo works
@@ -103,5 +103,57 @@ describe("unknown routes", () => {
   it("returns 404 JSON", async () => {
     const res = await app.request("/api/nope");
     expect(res.status).toBe(404);
+  });
+});
+
+describe("POST /api/check with duplicate CoinGecko symbols (fix 1)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("does not block real USDC when a bridged USDC is listed first", async () => {
+    const REAL_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    vi.stubGlobal("fetch", vi.fn(async (input: unknown, init?: { body?: string }) => {
+      const url = String(input);
+      if (url.includes("/coins/list")) {
+        return json([
+          { id: "bridged-usdc-example", symbol: "usdc", name: "Bridged USD Coin", platforms: { solana: "F3UfckxLPtCmFQZ8WDkDsYiwDHFzpdFrC1sfNkEofJH1" } },
+          { id: "usd-coin", symbol: "usdc", name: "USD Coin", platforms: { solana: REAL_USDC } },
+        ]);
+      }
+      if (url.includes(`/onchain/networks/solana/tokens/${REAL_USDC}/info`)) {
+        return json({ data: { attributes: { name: "USD Coin", symbol: "USDC", decimals: 6, coingecko_coin_id: "usd-coin", gt_score: 90, holders: { count: 1000, distribution_percentage: { top_10: "41.0" } }, mint_authority: "SomeAuthority111111111111111111111111111111", freeze_authority: "SomeAuthority111111111111111111111111111111" } } });
+      }
+      if (url.includes(`/onchain/networks/solana/tokens/${REAL_USDC}/pools`)) {
+        return json({ data: [{ id: "pool1", attributes: { reserve_in_usd: "500000000" } }] });
+      }
+      if (url.includes(`/onchain/networks/solana/tokens/${REAL_USDC}`)) {
+        return json({ data: { attributes: { price_usd: "1.00", total_reserve_in_usd: "500000000" } } });
+      }
+      if (url.includes(`/coins/solana/contract/${REAL_USDC}`)) {
+        return json({ id: "usd-coin", symbol: "usdc", name: "USD Coin" });
+      }
+      if (url.includes("/onchain/simple/networks/solana/token_price/")) {
+        return json({ [REAL_USDC]: { usd: 1 } });
+      }
+      // Solana RPC: no signatures, so recipient stats are empty and honest.
+      const method = init?.body ? (JSON.parse(init.body) as { method?: string }).method : undefined;
+      if (method === "getSignaturesForAddress") return json({ jsonrpc: "2.0", id: 1, result: [] });
+      return json({ jsonrpc: "2.0", id: 1, result: { value: [] } });
+    }));
+
+    const liveApp = createApp({ coingeckoApiKey: "test-key", solanaRpcUrl: "https://rpc.example.invalid" });
+    const res = await liveApp.request("/api/check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ recipient: "3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf", mint: REAL_USDC, amount: 1 }),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json() as { verdict: string; checks: { id: string; status: string; detail: string }[] };
+    expect(body.verdict).not.toBe("block");
+    const c3 = body.checks.find((c) => c.id === "C3");
+    expect(c3?.status).toBe("pass");
+    expect(c3?.detail).not.toContain("F3Ufck");
   });
 });

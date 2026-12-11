@@ -5,7 +5,7 @@ import { formatTokenAmount } from "../lib/balance";
 import { hideToken, loadBlocklist, loadContacts, loadHiddenTokens } from "../lib/store";
 import { AddressLine } from "../components/AddressCompare";
 
-export function ScanPage({ owner }: { owner?: string }) {
+export function ScanPage({ owner, onCheckFromWallet }: { owner?: string; onCheckFromWallet?: (address: string) => void }) {
   const [address, setAddress] = useState(owner ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -82,6 +82,17 @@ export function ScanPage({ owner }: { owner?: string }) {
 
       {result && (
         <div>
+          {!demo && onCheckFromWallet && (
+            <div className="card" style={{ padding: 16, marginTop: 20, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ color: "var(--text-2)" }}>
+                Check a payment as if from <span className="mono">{shortAddress(result.address)}</span>, read only.
+                No wallet connection needed, and nothing can be signed as this address.
+              </span>
+              <button className="btn btn-primary" type="button" onClick={() => onCheckFromWallet(result.address)}>
+                Check a payment from this wallet
+              </button>
+            </div>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 20 }}>
             <div className="card" style={{ padding: 16 }}>
               <div style={{ fontSize: 32, fontWeight: 800, color: "var(--danger)" }}>{lookalikes.length}</div>
