@@ -202,6 +202,12 @@ and dust checks pass; it is a caution today, not a pure pass.*
 with CoinGecko dollar values, alongside the lookalike and trusted
 contact. The Check page shows the same balances for a connected wallet.*
 
+![Live judge path block, checking the lookalike as the demo Me wallet, read only](docs/screenshots/10-judge-path-block.png)
+
+*Judge path, 11 Dec 2026. Scan Me, tap "Check a payment from this
+wallet", check the lookalike: a real block, no wallet connected, with
+the whole-address comparison and planted-dust evidence.*
+
 ## What each part delivers
 
 | Part | What the user does | What Safe Send delivers |
