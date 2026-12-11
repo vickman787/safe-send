@@ -1,6 +1,6 @@
 # Deploy — Safe Send
 
-Status: **Milestone 6 prepared, not pushed, not deployed, not submitted.**
+Status: **Deployed and verified live on 11 Dec 2026** at https://safesend.verdiktlabs.site (health: CoinGecko on, demo off; live scan finds the lookalike, live check blocks it, Ada's Shop path is caution). Not submitted yet.
 Milestones 0 to 5 are done, the demo transactions are done, and the
 C1 + C2 block is verified from live onchain history, see `docs/DEMO.md`.
 The steps below are ready to run, and they still need the user's final

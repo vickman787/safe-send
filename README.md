@@ -18,18 +18,19 @@ Safe Send checks the whole Solana recipient address against people you have paid
 
 | Link | What it is | Status |
 |---|---|---|
-| [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site) | The live app: Check, Scan wallet, and Contacts | Deploy prepared on Vercel, pending final approval, not live yet |
+| [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site) | The live app: Check, Scan wallet, and Contacts | Live, verified 11 Dec 2026, health shows CoinGecko on, demo off |
 | Demo video | Under 3 minutes, using the real demo wallets below | Not recorded yet, script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) |
 | [Demo runbook](docs/DEMO.md) | The real poisoning case, step by step, with every signature | Done, block verified on 11 Dec 2026 |
-| [Deployment guide](docs/DEPLOY.md) | Vercel, environment variables, domain, and post-deploy checks | Prepared, not executed yet |
+| [Deployment guide](docs/DEPLOY.md) | Vercel, environment variables, domain, and post-deploy checks | Done, deployed and verified live on 11 Dec 2026 |
 
-> The live link and the video link are honest placeholders until the deploy
-> and the recording are approved and done. Everything else on this page,
+> The live app is real and verified. Only the video link is still a
+> placeholder, until the recording is done. Everything else on this page,
 > including the demo wallets, the transactions, and the block, is real and
 > can be checked on Solscan today.
 
-The fastest judge path, once the app is live with a CoinGecko key configured
-on the server, needs no wallet and no install:
+The fastest judge path needs no wallet and no install. The CoinGecko key
+is configured on the server, and this path was verified live on
+11 Dec 2026:
 
 1. Open **Scan wallet** and paste the demo **Me** address,
    `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`. It is read only. You
@@ -39,9 +40,11 @@ on the server, needs no wallet and no install:
    `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf`, choose USDT, enter an
    amount, and run the checks. You should see a block, with the
    whole-address comparison and the planted dust evidence.
-3. Choose **Send to Ada's Shop instead**. That is the passed path, with the
-   value, the fee, and the sign button. Nothing is sent until a wallet
-   approves it.
+3. Check Ada's Shop instead, for example 0.05 USDT. On 11 Dec 2026 that
+   path is a caution, not a pure pass: the address, dust, token, and value
+   checks pass, while the recipient-age check warns because Ada's Shop is
+   less than a day old, and the token-risk check warns about USDT mint,
+   freeze, and top holders. Nothing is sent until a wallet approves it.
 
 The app also has a **Try the demo** button. It uses a clearly labelled
 fixture, and the screens say "Demo data, not a real poisoning case". No
@@ -64,7 +67,7 @@ this README are real mainnet wallets with real transactions.
 | Data | CoinGecko Pro API for token identity, price, liquidity, and risk; Solana RPC for wallet history |
 | Proof | A real lookalike planted real dust 4 seconds after a real 1 USDT payment, and Safe Send blocks it, see [the demo proof](#real-demo-proof) |
 | Tests | 72 passing: 44 core, 12 API, 16 web, plus a clean web build |
-| Hosting | Vercel, at `safesend.verdiktlabs.site`, deploy prepared and pending approval |
+| Hosting | Vercel, at `safesend.verdiktlabs.site`, live and verified 11 Dec 2026 |
 | Hackathon | Long Tail, CoinGecko API and Superteam on Solana, Consumer Apps track, team Verdikt Labs, submissions close 15 Dec 2026, 23:59 UTC |
 
 ## Why Safe Send
@@ -105,12 +108,19 @@ and the value in plain money, so you see exactly what you are sending.
 
 ## Product tour
 
-The screenshots below were taken from the local app in demo mode, so the
-addresses and amounts in them are the labelled fixture, not the real demo
-wallets. They show the real screens, copy, and layout. The real demo proof
-is in the transactions and addresses further down this page. A
-passed-screen screenshot still needs a live check with a CoinGecko key
-configured on the server, so it is not included yet rather than faked.
+The first screenshots below were taken from the local app in demo mode, so
+the addresses and amounts in them are the labelled fixture, not the real
+demo wallets. They show the real screens, copy, and layout. Two live
+screenshots were taken on 11 Dec 2026 against the deployed app and its live
+API: a scan of the real demo Me wallet showing the real lookalike and
+Ada's Shop as the only trusted contact, and a check of Ada's Shop for
+0.05 USDT showing the caution result described above, with no wallet
+connected, so the history-comparison check warns instead of passing.
+Those two images, `docs/screenshots/07-live-scan.png` and
+`docs/screenshots/08-caution-ada.png`, are being added to this repository;
+they are not embedded here until the image files are in the repo, so no
+broken image link is shown. The real demo proof is also in the
+transactions and addresses further down this page.
 
 ### Check before you send
 
@@ -567,10 +577,12 @@ Verification beyond the test suite, in the order it happened:
   wallet adapter bundle. The mobile layout was verified at 375 pixels,
   where a header overflow was found and fixed.
 
-What is not verified yet, said plainly: a real send through the app
-interface with real funds, the live deployed site, and the passed-screen
-screenshot. All three need the deploy and the CoinGecko key configured on
-the server, and none of them is claimed as done in this README.
+Verified live on 11 Dec 2026: the deployed site at
+`safesend.verdiktlabs.site`, health with CoinGecko on and demo off, a scan
+of the demo Me wallet finding the lookalike, a block on the lookalike
+check, and a caution on the Ada's Shop check. What is not verified yet,
+said plainly: a real send through the app interface with real funds. That
+is not claimed as done in this README.
 
 ## Production deployment
 
@@ -581,7 +593,7 @@ record, are in [`docs/DEPLOY.md`](docs/DEPLOY.md). In short:
 1. Create the public GitHub repository `vickman787/safe-send`, empty, with
    no README, licence, or gitignore added by GitHub, then push this repo.
    The repository name was approved by the team on 11 Dec 2026, and the
-   push itself still waits for final approval.
+   repository is live at https://github.com/vickman787/safe-send.
 2. Upload `docs/assets/social-preview.png` as the repository social
    preview image, in the GitHub repository Settings.
 3. Create the Vercel project from the GitHub repo, with the root
@@ -610,9 +622,9 @@ record, are in [`docs/DEPLOY.md`](docs/DEPLOY.md). In short:
    # expect no output, the key and its header name must not be in the page
    ```
 
-   Then scan the demo Me address, check the lookalike address, confirm
-   the block, take the passed-screen screenshot from the Ada's Shop path,
-   and add it to this README before submitting.
+   Then scan the demo Me address, check the lookalike address, and confirm
+   the block. That was done on 11 Dec 2026, with the caution screenshot
+   from the Ada's Shop path taken the same day.
 
 Without `COINGECKO_API_KEY` on Vercel, the deployed app will load and the
 labelled demo fixture will work, but live scan and check calls will return
@@ -622,11 +634,13 @@ optional for submission.
 ## Current limits and support
 
 - **Status:** Milestones 0 to 5 are done, the demo is done and verified,
-  and Milestone 6, GitHub, Vercel, video, and submission, is prepared and
-  waiting for final approval. Submissions close 15 Dec 2026, 23:59 UTC,
+  and Milestone 6 is partly done: the GitHub repository and the Vercel
+  deploy are live and verified on 11 Dec 2026, while the video and the
+  submission are still to do. Submissions close 15 Dec 2026, 23:59 UTC,
   and the team target is 15 Dec, 18:00 UTC.
-- **Live app and video:** placeholders until the deploy and the recording
-  are done. The video script is in
+- **Live app and video:** the live app is at
+  https://safesend.verdiktlabs.site and verified. The video is not
+  recorded yet. The video script is in
   [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) and the submission draft
   is in [`docs/SUBMISSION_DRAFT.md`](docs/SUBMISSION_DRAFT.md).
 - **History window:** 90 days, 1,000 signatures, 50 parsed transactions

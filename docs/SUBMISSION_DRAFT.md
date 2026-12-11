@@ -19,11 +19,10 @@ are done and verified live.
 Title: Safe Send, check before you send
 
 Live app URL: https://safesend.verdiktlabs.site
-(placeholder until the deploy is verified live, then keep this exact URL)
+(verified live 11 Dec 2026, keep this exact URL)
 
 GitHub repo URL: https://github.com/vickman787/safe-send
-(placeholder until the public repo is created in the GitHub web UI and the
-push is verified, then keep this exact URL if that is the repo created)
+(verified live 11 Dec 2026, keep this exact URL)
 
 Demo video URL: [paste the YouTube, Loom, or X link here after recording,
 the script is in docs/VIDEO_SCRIPT.md, and the video must be under

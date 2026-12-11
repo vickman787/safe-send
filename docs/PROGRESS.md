@@ -160,3 +160,21 @@
   stated plainly. No reference-repo content, services, or claims were
   copied, and no work was done on that repo.
 - Waiting on the user's approval of the README look before any push.
+
+## 11 Dec 2026, live deploy verified, README updated
+
+- GitHub repository live: https://github.com/vickman787/safe-send
+- Vercel deploy live: https://safesend.verdiktlabs.site, health
+  `{"ok":true,"coingecko":true,"demo":false}`.
+- Live scan of demo Me finds the lookalike pretending to be Ada's Shop,
+  trusted Ada only. Live check of the lookalike, 1 USDT, verdict block,
+  C1 and C2 fail, C3 and C5 pass with CoinGecko data. Live check of
+  Ada's Shop, 0.05 USDT, verdict caution: address, dust, token, and value
+  checks pass with owner history, recipient-age and token-risk checks warn.
+- Live screenshots taken 11 Dec 2026: `docs/screenshots/07-live-scan.png`
+  (real scan of Me) and `docs/screenshots/08-caution-ada.png` (check of
+  Ada's Shop, 0.05 USDT, no wallet connected, so the history-comparison
+  check warns). PNG upload to GitHub and README embedding are the next
+  step; the README text update does not embed them until they are in the
+  repo, so no broken image link is shown.
+- Video not recorded yet. Submission not done yet.
