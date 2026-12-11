@@ -179,6 +179,12 @@ no wallet connected: token and value verified by CoinGecko, with
 recipient-age and token-risk warnings. With owner history, the address
 and dust checks pass; it is a caution today, not a pure pass.*
 
+![Live scan showing tokens in the demo Me wallet with balances and dollar values](docs/screenshots/09-balances.png)
+
+*Balances, 11 Dec 2026. Tokens in this wallet, SOL and USDT amounts
+with CoinGecko dollar values, alongside the lookalike and trusted
+contact. The Check page shows the same balances for a connected wallet.*
+
 ## What each part delivers
 
 | Part | What the user does | What Safe Send delivers |
