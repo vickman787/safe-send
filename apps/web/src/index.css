@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+/* Safe Send design tokens — spec §8.2. Light is default; dark via data-theme="dark". */
+:root,
+[data-theme="light"] {
+  --bg: #f5f7f8;
+  --surface: #ffffff;
+  --surface-2: #f8fafb;
+  --border: #dde2e6;
+  --divider: #edf0f2;
+  --control-border: #c9d1d7;
+  --input-bg: #ffffff;
+  --text: #0d1b2a;
+  --text-2: #3e4a59;
+  --muted: #4f5b6b;
+  --primary-btn-bg: #0d1b2a;
+  --primary-btn-text: #ffffff;
+  --send-bg: #13a876;
+  --send-text: #04261a;
+  --green: #13a876;
+  --link: #0b7f59;
+  --success-bg: #eaf7f1;
+  --success-border: #bfe6d4;
+  --success-title: #064a34;
+  --success-text: #0b4a35;
+  --danger-bg: #fcecea;
+  --danger-border: #f2c4be;
+  --danger-title: #7a1f16;
+  --danger-text: #5e1a13;
+  --danger: #9e2a1f;
+  --danger-icon: #c2372b;
+  --hl-bad-bg: #fce3e0;
+  --hl-bad-text: #9e2a1f;
+  --hl-good-bg: #ddf3ea;
+  --hl-good-text: #075c40;
+  --warn-text: #8a5a00;
+  --warn-icon: #d98c0a;
+  --nav-active-bg: #eaf7f1;
+}
+
+[data-theme="dark"] {
+  --bg: #0a1320;
+  --surface: #111d2c;
+  --surface-2: #152234;
+  --border: #22324a;
+  --divider: #1a2738;
+  --control-border: #2e425c;
+  --input-bg: #0f1a28;
+  --text: #e8eef3;
+  --text-2: #c3cdd8;
+  --muted: #9aa8b8;
+  --primary-btn-bg: #1fc98e;
+  --primary-btn-text: #04261a;
+  --send-bg: #13a876;
+  --send-text: #04261a;
+  --green: #13a876;
+  --link: #4fd6a3;
+  --success-bg: #0f2a21;
+  --success-border: #1f5a44;
+  --success-title: #9be8c8;
+  --success-text: #bfefd9;
+  --danger-bg: #2a1517;
+  --danger-border: #5a2a28;
+  --danger-title: #ffb4ab;
+  --danger-text: #f3c9c4;
+  --danger: #ff9a8f;
+  --danger-icon: #c2372b;
+  --hl-bad-bg: #4a1e1c;
+  --hl-bad-text: #ffb4ab;
+  --hl-good-bg: #123d2e;
+  --hl-good-text: #9be8c8;
+  --warn-text: #f2b33d;
+  --warn-icon: #d98c0a;
+  --nav-active-bg: #0f2a21;
+}
+
+html { color-scheme: light; }
+[data-theme="dark"] html, html[data-theme="dark"] { color-scheme: dark; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+a { color: var(--link); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.input {
+  width: 100%;
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.input:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+select.input { appearance: auto; }
+label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--text-2); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 11px; border: 1px solid transparent;
+  min-height: 52px; padding: 12px 22px;
+  font-family: inherit; font-size: 16px; font-weight: 700;
+  cursor: pointer; text-decoration: none;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--primary-btn-bg); color: var(--primary-btn-text); }
+.btn-send { background: var(--send-bg); color: var(--send-text); }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--control-border); min-height: 44px; padding: 8px 16px; }
+.btn-danger-text { background: transparent; color: var(--danger); min-height: 44px; padding: 8px 12px; }
+
+.banner { border-radius: 14px; border: 1px solid; padding: 20px 22px; }
+.banner-success { background: var(--success-bg); border-color: var(--success-border); }
+.banner-success h2 { color: var(--success-title); margin: 0 0 6px; }
+.banner-success p { color: var(--success-text); margin: 0; }
+.banner-danger { background: var(--danger-bg); border-color: var(--danger-border); }
+.banner-danger h2 { color: var(--danger-title); margin: 0 0 6px; }
+.banner-danger p { color: var(--danger-text); margin: 0; }
+
+.status-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  color: #fff; font-size: 13px; font-weight: 800; flex: none;
+}
+.status-pass { background: var(--green); }
+.status-fail { background: var(--danger-icon); }
+.status-warn { background: var(--warn-icon); }
+
+.hl-bad { background: var(--hl-bad-bg); color: var(--hl-bad-text); border-radius: 3px; padding: 0 1px; }
+.hl-good { background: var(--hl-good-bg); color: var(--hl-good-text); border-radius: 3px; padding: 0 1px; }
+.addr { font-family: "IBM Plex Mono", monospace; overflow-wrap: anywhere; word-break: break-all; }
+
+.table-wrap { overflow-x: auto; }
+
+/* Two-column form rows (name + address) stack on small screens. */
+.form-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { text-align: left; background: var(--surface-2); color: var(--text-2); font-size: 13px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+td { padding: 12px; border-bottom: 1px solid var(--divider); vertical-align: top; }
+
+.nav-link { padding: 8px 14px; border-radius: 10px; color: var(--text-2); text-decoration: none; font-weight: 700; }
+.nav-link.active { background: var(--nav-active-bg); color: var(--text); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+
+.steps { color: var(--muted); font-size: 15px; }
+.steps li { margin: 4px 0; }
+
+details summary { cursor: pointer; font-weight: 700; color: var(--text-2); }
+
+/* Small screens: form rows stack, and the decorative network pill is dropped
+   so the header fits at 375px. This block must stay last: .pill is defined
+   above and would otherwise win over the media query. */
+@media (max-width: 640px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .pill { display: none; }
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+# Demo burner keypairs must never be committed. They live in
+# ~/workspace/safe-send-demo-keys/, outside this repo. Never add a
+# <address>.json keypair file to this repo.
+safe-send-demo-keys/
+*keypair*.json
+me.json
+adas-shop.json

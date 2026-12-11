@@ -1,0 +1,653 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo.svg" width="112" alt="Safe Send logo, two address bars with the middle highlighted">
+  </picture>
+</p>
+
+<h1 align="center">Safe Send</h1>
+
+<p align="center"><strong>Check before you send.</strong><br>
+Safe Send checks the whole Solana recipient address against people you have paid, checks the token is the real one with CoinGecko data, shows the value in plain money, and only then lets you sign.</p>
+
+<p align="center">
+  Long Tail hackathon, Consumer Apps track · Team Verdikt Labs · Solana mainnet-beta · Token data by CoinGecko
+</p>
+
+## Try it
+
+| Link | What it is | Status |
+|---|---|---|
+| [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site) | The live app: Check, Scan wallet, and Contacts | Deploy prepared on Vercel, pending final approval, not live yet |
+| Demo video | Under 3 minutes, using the real demo wallets below | Not recorded yet, script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) |
+| [Demo runbook](docs/DEMO.md) | The real poisoning case, step by step, with every signature | Done, block verified on 11 Dec 2026 |
+| [Deployment guide](docs/DEPLOY.md) | Vercel, environment variables, domain, and post-deploy checks | Prepared, not executed yet |
+
+> The live link and the video link are honest placeholders until the deploy
+> and the recording are approved and done. Everything else on this page,
+> including the demo wallets, the transactions, and the block, is real and
+> can be checked on Solscan today.
+
+The fastest judge path, once the app is live with a CoinGecko key configured
+on the server, needs no wallet and no install:
+
+1. Open **Scan wallet** and paste the demo **Me** address,
+   `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`. It is read only. You
+   should see one lookalike address pretending to be Ada's Shop, and Ada's
+   Shop listed under people Me has paid.
+2. Open **Check**, paste the lookalike address,
+   `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf`, choose USDT, enter an
+   amount, and run the checks. You should see a block, with the
+   whole-address comparison and the planted dust evidence.
+3. Choose **Send to Ada's Shop instead**. That is the passed path, with the
+   value, the fee, and the sign button. Nothing is sent until a wallet
+   approves it.
+
+The app also has a **Try the demo** button. It uses a clearly labelled
+fixture, and the screens say "Demo data, not a real poisoning case". No
+fixture result is ever presented as a real check. The demo addresses in
+this README are real mainnet wallets with real transactions.
+
+## At a glance
+
+| | |
+|---|---|
+| Product | A check-before-you-send screen for Solana wallets |
+| Problem | Address poisoning and fake tokens planted in wallet history |
+| Who it is for | Anyone who copies a recipient address from their history, especially people paying shops, friends, and suppliers in stablecoins |
+| Core check | The whole recipient address, compared character by character with people you have actually paid, plus your saved contacts |
+| Token check | The token mint, matched against CoinGecko's canonical Solana mint, price, liquidity, and holder data |
+| Verdict | Pass, caution, or block, from six named checks, C1 to C6, each with plain-language evidence |
+| Sending | On a pass, the app builds the transfer, simulates it, shows amount, value, recipient, rent, and fee, then your wallet signs |
+| Custody | None. Safe Send never holds funds, never asks for a seed phrase, and cannot move money on its own |
+| Chain | Solana mainnet-beta, because the CoinGecko token data and the poisoning history are mainnet data |
+| Data | CoinGecko Pro API for token identity, price, liquidity, and risk; Solana RPC for wallet history |
+| Proof | A real lookalike planted real dust 4 seconds after a real 1 USDT payment, and Safe Send blocks it, see [the demo proof](#real-demo-proof) |
+| Tests | 72 passing: 44 core, 12 API, 16 web, plus a clean web build |
+| Hosting | Vercel, at `safesend.verdiktlabs.site`, deploy prepared and pending approval |
+| Hackathon | Long Tail, CoinGecko API and Superteam on Solana, Consumer Apps track, team Verdikt Labs, submissions close 15 Dec 2026, 23:59 UTC |
+
+## Why Safe Send
+
+### 1. Address poisoning
+
+A scammer creates an address that starts and ends like one you have paid,
+then sends you a tiny "dust" transfer so the lookalike appears in your
+history. Later, when you copy an address from that history, you can copy
+the wrong one and send real money to the scammer.
+
+Bitquery counted about 4.5 million Solana wallets targeted by lookalike
+addresses over 11 months, 4,497,798 wallets from 30 Oct 2025 to 7 Oct
+2026. In one reported case, a $10 test payment was followed by 30,749.80
+USDT sent to the lookalike. The 4.5 million figure is wallets targeted,
+not wallets that lost money: 1,104 wallets paid a lookalike, totalling
+$940,106. Source: Bitquery, 9 Oct 2026.
+
+### 2. Fake tokens
+
+Tokens named "USDC", "USDT", or "JUP Rewards" are airdropped to wallets.
+They often have no price and no liquidity, and they can point to drainer
+"claim" sites. The name looks right, the mint is wrong, and a wallet list
+does not always make that obvious.
+
+### 3. Shortened addresses hide the difference
+
+Wallets show shortened addresses such as `9fQe…Vx4P`. That is exactly the
+part a lookalike copies, the start and the end, while the middle, the part
+that differs, is hidden. Safe Send's logo says the same thing in a picture:
+two address bars whose ends match, with the middle highlighted. Check the
+middle, not just the ends.
+
+Safe Send answers all three problems in one screen, before signing: every
+character of the address, compared with people you have paid before; the
+token is the real one, matched against CoinGecko's verified token data;
+and the value in plain money, so you see exactly what you are sending.
+
+## Product tour
+
+The screenshots below were taken from the local app in demo mode, so the
+addresses and amounts in them are the labelled fixture, not the real demo
+wallets. They show the real screens, copy, and layout. The real demo proof
+is in the transactions and addresses further down this page. A
+passed-screen screenshot still needs a live check with a CoinGecko key
+configured on the server, so it is not included yet rather than faked.
+
+### Check before you send
+
+![Check screen, with the recipient, token, and amount form](docs/screenshots/01-home.png)
+
+*The home screen. Paste the recipient, choose the token and amount, and
+run the checks. Nothing is sent until you approve it in your wallet.*
+
+### Blocked: this looks like a copied address
+
+![Blocked screen, with the whole-address comparison and the evidence list](docs/screenshots/02-blocked.png)
+
+*The block. A plain stop banner, the whole address compared side by side
+with the middle highlighted, and one evidence row per check, including
+the planted dust and when it arrived after the real payment.*
+
+### Scan wallet
+
+![Wallet scan screen, with lookalikes, fake tokens, and trusted contacts](docs/screenshots/03-scan.png)
+
+*The scan. Read-only, and it works on any Solana address with no wallet
+connected. It lists lookalike addresses in the history, tokens pretending
+to be real, and the people that wallet has actually paid.*
+
+### Contacts
+
+![Contacts screen, empty state](docs/screenshots/04-contacts.png)
+
+*Contacts. Saved names and addresses, stored in the browser, with import
+and export. An imported address that looks like an existing contact is
+flagged, not silently saved.*
+
+### On a phone
+
+| Home, 375px | Contacts, 375px |
+|---|---|
+| ![Mobile home screen at 375 pixels wide](docs/screenshots/05-mobile-home.png) | ![Mobile contacts screen at 375 pixels wide](docs/screenshots/06-mobile-contacts.png) |
+
+*The same screens at phone width. The header wraps, the form stacks, and
+full addresses stay readable, because a shortened address is the problem
+this product exists to solve.*
+
+## What each part delivers
+
+| Part | What the user does | What Safe Send delivers |
+|---|---|---|
+| Check | Pastes a recipient, chooses a token and an amount, runs the checks | Six checks, C1 to C6, a pass, caution, or block verdict, the whole-address comparison, and plain-language evidence for every check |
+| Scan wallet | Pastes any Solana address, or connects a wallet and scans it | Lookalike addresses in the last 90 days of history, fake tokens held, and trusted contacts derived from real payments, all read only |
+| Contacts | Saves names and addresses, imports or exports a list | A trusted set for the checks, with lookalike warnings on add and on import, stored only in the browser |
+| Send | Approves in their own wallet, only after a pass or a caution | A simulated `transferChecked` for tokens, or a plain SOL transfer, with rent and fee shown before signing, then the signature and a Solscan link |
+| Blocked path | Reads why it stopped | Send to the trusted address instead, cancel, or report, plus one small deliberate override that asks for the first 6 and last 6 characters |
+| Demo | Clicks Try the demo, or scans the real demo Me address | A labelled fixture for the screens with no key, and a real mainnet poisoning case for the proof |
+
+
+## How it works
+
+1. **You paste the recipient.** Safe Send keeps the whole address, never
+   just the shortened form, and reads the token and amount you entered.
+2. **It builds your trusted set.** From Solana RPC history, the addresses
+   you have sent a non-dust amount to, plus the contacts saved in your
+   browser. Dust recipients do not become trusted.
+3. **It reads the history.** Signatures and parsed transactions for the
+   wallet and its token accounts, so incoming dust sent to a token account
+   is not missed. The window is the last 90 days, up to 1,000 signatures,
+   with at most 50 transactions parsed per check or scan.
+4. **It asks CoinGecko about the token.** The canonical Solana mint for
+   the coin, whether this mint is listed, the price in USD and other
+   currencies, liquidity, mint and freeze authority, and holder
+   concentration.
+5. **Six checks run, and the verdict follows.** Any fail is a block, any
+   warning with no fail is a caution, and all pass is a pass. If the
+   history cannot be read, the history checks warn instead of passing.
+   Safe Send never fabricates a pass.
+6. **Only then can you sign.** On a pass or a caution, the app builds the
+   transfer, creates the recipient token account if one is needed and
+   shows its rent, simulates the transaction, and shows the amount, the
+   value, the recipient, and the estimated fee. Your wallet signs. Safe
+   Send never holds the funds.
+
+```mermaid
+flowchart TD
+    A[Paste recipient, token, amount] --> B[Read wallet history over Solana RPC]
+    A --> C[Ask CoinGecko about the token]
+    B --> D[Trusted set: people you paid, plus saved contacts]
+    D --> E[Six checks, C1 to C6]
+    C --> E
+    E --> F{Verdict}
+    F -->|Block| G[Stop banner, whole-address comparison, evidence]
+    G --> H[Send to the trusted address instead, cancel, or report]
+    F -->|Caution| I[Warnings shown, send stays available]
+    F -->|Pass| J[Build transfer, simulate, show rent and fee]
+    I --> J
+    J --> K[Your wallet signs]
+    K --> L[Signature and Solscan link]
+```
+
+## The six checks
+
+| Check | Question it answers | Fails or warns when | Source |
+|---|---|---|---|
+| C1, lookalike address | Does this address copy one you trust? | Fail on a strong start and end match, including 3 plus 2 with planted dust. Warn on a weaker match | Solana history, contacts |
+| C2, planted dust | Did this address plant itself in your history? | Fail when it sent you under $0.01, or a zero-amount transfer, with the timing after your real payment shown | Solana history, CoinGecko price |
+| C3, real token | Is this mint the real coin? | Fail when the name or symbol matches a known coin but the mint is not the canonical mint. Warn on an unknown mint with no price or pools | CoinGecko |
+| C4, recipient activity | Has this address ever received a real payment? | Warn when it never has, or when it is under 24 hours old. Fail on a dust-spray pattern | Solana history |
+| C5, value | What is this worth, in plain money? | Warn when more than $1,000 goes to a first-time recipient | CoinGecko price |
+| C6, token risk | Is this token risky to hold or accept? | Warn on mint or freeze authority still set, liquidity under $10,000, or top 10 holders above 50 percent | CoinGecko |
+
+The verdict is simple on purpose, so it can be explained in one line on
+the screen: any fail blocks, any warning cautions, and everything passing
+passes.
+
+## Rules, thresholds, and limits
+
+| Rule | Value in this build | Why |
+|---|---|---|
+| Dust | Under $0.01, or a zero-amount transfer | Dust is how a lookalike plants itself, and dust must never create trust |
+| C1 fail | Prefix 4 and suffix 4, or prefix 3 and suffix 3, or prefix 3 and suffix 2 plus planted dust | The demo lookalike is 3 plus 2, and it only fails because the dust is real evidence, not as a demo exception |
+| C1 warn | Prefix only 5, or 3 plus 2 with no planted dust | A similar start is worth a warning, not a block on its own |
+| Large amount | More than $1,000 to a first-time recipient warns | A first payment that large deserves a second look |
+| Low liquidity | Under $10,000 warns in C6 | A token nobody can sell is a risk, even if the name is right |
+| Holder concentration | Top 10 holders above 50 percent warns in C6 | A few wallets controlling the token is a risk |
+| History window | Last 90 days, up to 1,000 signatures, at most 50 transactions parsed | Enough for the demo and for recent poisoning, inside public RPC limits |
+| Trusted contact | You sent them a non-dust amount, or you saved them | Trust comes from your own payments and your own list, not from incoming dust |
+| Override | On a block, type the first 6 and last 6 characters to send anyway | Deliberate and slow, never one tap, and never offered in the main flow |
+
+Known limits, stated plainly:
+
+- A lookalike that matches fewer characters, or that planted dust more
+  than 90 days ago, or more than 50 transactions back, can fall outside
+  the window the check reads.
+- SOL transfers carry no dollar value in the history data, so the dust
+  filter does not apply to them. That is why the demo lookalike was funded
+  with SOL from Ada's Shop and never from Me: SOL from Me would have made
+  the lookalike a trusted contact and turned the block into a pass.
+- The recipient-activity check counts any non-zero incoming transfer as a
+  received payment, so dust can make C4 pass on a dust-funded address.
+  The demo still blocks, because C1 and C2 fail.
+- Scan results are cached in memory only, 60 seconds for checks and 5
+  minutes for scans. A durable scan store was deferred, and that is
+  recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+- Without a CoinGecko key on the server, live checks return a plain 503
+  and only the labelled demo fixture works. The app says so instead of
+  guessing.
+
+## What is public, what is private, and what never leaves the server
+
+| Data | Where it lives | Who can see it |
+|---|---|---|
+| Wallet history, token mints, transaction signatures | Solana mainnet-beta | Anyone, it is public chain data, and the demo proof links to it on Solscan |
+| Token identity, price, liquidity, holder data | CoinGecko Pro API | Shown in the app with CoinGecko attribution, scores and verdicts are computed by Safe Send |
+| Saved contacts, theme choice, recent checks | Your browser only | Only you, on that device, with import and export under your control |
+| CoinGecko API key | Server environment only, local `.env` or Vercel environment variables | Nobody in the browser, never in the repo, never in the frontend bundle |
+| Your private keys and seed phrase | Your wallet only | Nobody else. Safe Send never asks for them and cannot sign for you |
+| Demo burner keypairs | Outside this repo, in a locked folder on the builder machine | Never committed, never uploaded, never shared. Only the public addresses are in this README |
+
+## Real demo proof
+
+This is a real poisoning case, built between burner wallets the team
+controls, with real money, on Solana mainnet-beta. No dust was ever sent
+to anyone else's wallet.
+
+- **Me** paid **Ada's Shop** 1 USDT, a real payment that makes Ada's Shop
+  a trusted contact.
+- A **lookalike** of Ada's Shop, same first 3 and last 2 characters,
+  `3zg` and `gf`, planted 0.000001 USDT dust back to Me **4 seconds**
+  after that payment.
+- Safe Send's checks, run against the live onchain history, return a
+  **block**: C1 fails on the 3 plus 2 match with planted dust, C2 fails
+  on the planted dust, and the wallet scan finds the lookalike pretending
+  to be Ada's Shop, with Ada's Shop as the only trusted contact.
+
+| Wallet | Address | Role |
+|---|---|---|
+| Me | `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA` | Paste into **Scan wallet**, read only, no wallet needed |
+| Ada's Shop | `3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf` | The shop Me paid 1 USDT |
+| Lookalike, do not pay | `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf` | Paste into **Check**, expect a block |
+
+| Transaction, 11 Dec 2026, West Africa Time | Signature |
+|---|---|
+| 08:44:45, Ada's Shop to lookalike, 0.01 SOL for fees, never from Me | [2YRsB4k3…SLs2RG](https://solscan.io/tx/2YRsB4k3P2aCQvxSBabGpwwLxuMhW4tPaiTtDBksSmP4uQqVSMZbM6zsLsgUsPwobrZEFN77Wx8Kfmnd42SLs2RG) |
+| 08:46:02, Me to Ada's Shop, 1 USDT | [48hTF1pM…e1y5MD](https://solscan.io/tx/48hTF1pMyHQGhqhWf39MkHRcz9oXovBocpPSV4g1Jn48gKJvAf2e8HfXMStxuUate3Avp8bk5M8fjqithmE1y5MD) |
+| 08:46:03, Me to lookalike, 0.000001 USDT dust | [wjQ8SPRi…gs3sp6](https://solscan.io/tx/wjQ8SPRiemL4Kbj3TNi5Nv7aAb7yXnBr379PEhmmiWSG68fcY4ssCfs4x61UioNEspfi5fiAX2S2Zk6hwgs3sp6) |
+| 08:46:06, lookalike to Me, 0.000001 USDT dust back, 4 seconds after the payment | [46eUBDaN…8qqFq](https://solscan.io/tx/46eUBDaNaNXASdxjuoPyuUyffJXFtLKBfWdtdRM5nh2PyCmYRhjovVcpnAh2PUNMTGzUGzJS3xadwC1uiKy8qqFq) |
+
+Final balances after the demo sends, verified onchain: Me held 0.05 USDT
+and 0.00848105 SOL, Ada's Shop held 1 USDT and 0.009995 SOL, and the
+lookalike held 0 USDT and 0.009995 SOL. The full runbook, including the
+funding trap and how the lookalike was made, is in
+[`docs/DEMO.md`](docs/DEMO.md).
+
+One honest note on the send path: the demo transactions above are real
+mainnet sends from the demo burner wallets, and the app's send flow is
+covered by unit tests and a read-only mainnet simulation. A real send
+through the app interface itself has not been exercised with real funds
+yet, and this README says so plainly rather than claim it.
+
+
+## How CoinGecko is used
+
+CoinGecko data is core to the product, not decoration. It decides whether
+a token is the real one, what the payment is worth, and whether the token
+itself is risky. The Pro API base is `https://pro-api.coingecko.com/api/v3`,
+and the key is sent by the server as the `x-cg-pro-api-key` header. The
+key never reaches the browser.
+
+| Endpoint | What it powers in Safe Send |
+|---|---|
+| `GET /coins/list?include_platform=true` | The canonical Solana mint map for well-known coins, the "real USDC" and "real USDT" list, cached for 24 hours |
+| `GET /coins/solana/contract/{mint}` | Whether this mint is a listed coin at all, a 404 means not listed |
+| `GET /onchain/simple/networks/solana/token_price/{mints}` | The price of a mint in USD, used for the value check and to recognise dust |
+| `GET /simple/token_price/solana` | The price in other currencies, USD, EUR, GBP, and NGN, for the plain-money value |
+| `GET /onchain/networks/solana/tokens/{mint}/info` | Token name and symbol, GT score, mint and freeze authority, and holder distribution for the risk check |
+| `GET /onchain/networks/solana/tokens/{mint}/pools` | Liquidity, summed across the top pools, for the risk check |
+| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | Holder concentration on the Analyst plan, with the token-info top-10 share as the fallback |
+
+Token prices and data by CoinGecko. Scores and verdicts shown in the app
+are computed by Safe Send, not by CoinGecko, and the app credits CoinGecko
+in the footer and next to price and verdict evidence.
+
+What was verified, and when: the endpoint shapes were checked against the
+CoinGecko documentation on 10 Dec 2026, including that token info returns
+mint and freeze authority, so no separate mint-account read is needed for
+the risk check. The claimed Analyst key was then verified live through a
+secure connector, the ping answered, the coin list returned 20,952 coins,
+and the USDC Solana mint matched. The key itself is not in this repo, and
+the local `.env` file still does not exist, see
+[Run locally](#run-locally).
+
+## How Solana is used
+
+| Solana piece | How Safe Send uses it |
+|---|---|
+| Wallet adapter | Connect Phantom or Solflare, read the connected address, and ask the wallet to sign, nothing more |
+| `getSignaturesForAddress` and `getTransaction` | Read wallet and token-account history in parsed form, to build the trusted set and find planted dust |
+| `getTokenAccountsByOwner` | Find the token accounts a wallet holds, including fake tokens, for the scan |
+| `getAccountInfo` | Resolve counterpart token accounts and read mint details when needed |
+| `transferChecked` | Send SPL tokens with the mint and decimals checked in the instruction itself |
+| Plain SOL transfer | Send native SOL, where there is no mint to check |
+| Associated token account creation | Create the recipient token account when it does not exist yet, with its rent shown before signing |
+| Simulation | Simulate the exact transaction before signing, and show the estimated fee from that simulation |
+| Solscan links | Link every demo transaction and every completed send to its public proof |
+
+All of it runs on Solana mainnet-beta. There is no Safe Send program or
+smart contract to trust, audit, or upgrade. The app reads public history,
+checks it, builds a standard transfer, and your wallet signs it. That is
+deliberate: a safety tool should not ask you to trust new custody code
+with your money.
+
+### Network and token reference
+
+| Item | Value |
+|---|---|
+| Network | Solana mainnet-beta |
+| USDT mint used in the demo | `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`, 6 decimals |
+| USDC mint, for reference | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`, 6 decimals |
+| Wrapped SOL mint, used to identify SOL in the token list | `So11111111111111111111111111111111111111112` |
+| Safe Send program or contract | None, by design, see above |
+| Demo wallets | Burner wallets created for the demo, public addresses in [Real demo proof](#real-demo-proof), keys outside this repo |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        WEB[React web app<br/>Check, Scan wallet, Contacts]
+        WALLET[Phantom or Solflare<br/>signs, holds the keys]
+        LOCAL[Browser storage<br/>contacts, theme, recent checks]
+    end
+    subgraph Server
+        API[Hono API<br/>validation, rate limit, cache]
+        CORE[Core checks package<br/>C1 to C6, verdict, scan]
+    end
+    CG[CoinGecko Pro API<br/>canonical mints, price, liquidity, risk]
+    RPC[Solana RPC<br/>history, token accounts, simulation]
+    WEB -->|POST /api/check, POST /api/scan, GET /api/token| API
+    API --> CORE
+    API -->|x-cg-pro-api-key, server only| CG
+    API --> RPC
+    WEB --> WALLET
+    WEB --> LOCAL
+    WEB -->|build, simulate, then sign| RPC
+```
+
+| Process | Responsibility | What it must never do |
+|---|---|---|
+| Web app, `apps/web` | Screens, forms, evidence display, contacts, building and simulating the transfer | Hold a CoinGecko key, hold funds, sign without the wallet |
+| API, `apps/api` | Validate input, rate limit, cache, call CoinGecko and Solana RPC, run the checks | Return a fabricated pass, leak the key, accept an unvalidated address |
+| Core, `packages/core` | Address comparison, canonical-mint matching, checks C1 to C6, verdict, scan aggregation, all as pure tested functions | Touch the network, read the clock for a verdict, know about the demo |
+| Vercel serverless entry, `api/[...path].ts` | Route every `/api/*` request to the same Hono app in production | Diverge from the local API behaviour |
+| Your wallet | Hold the keys, show the final confirmation, sign | Nothing, it is the final authority, and Safe Send is built around that |
+
+### API routes
+
+| Route | Input | Output |
+|---|---|---|
+| `GET /api/health` | None | Whether the API is up, whether a CoinGecko key is configured, and whether it is in demo mode |
+| `POST /api/check` | Recipient, mint, amount, owner or contacts, currency | The six checks with evidence, the verdict, the lookalike comparison, and the value |
+| `POST /api/scan` | A Solana address | Lookalikes, fake tokens with risk flags, and trusted contacts from that wallet's history |
+| `GET /api/token` | A mint | Token identity, price, liquidity, and risk flags for that mint |
+
+Every route validates its input, is rate limited per address, and caches
+briefly in memory. With `demo=true`, check and scan return the labelled
+fixture instead of live data. Without a CoinGecko key on the server, live
+routes return a plain 503 that says what is missing.
+
+## Technology and repository layout
+
+| Layer | Technology |
+|---|---|
+| Web | React 19, Vite, Tailwind CSS, Manrope for interface text, IBM Plex Mono for addresses and signatures |
+| Wallet | Solana wallet adapter, Phantom and Solflare, `@solana/web3.js`, `@solana/spl-token` |
+| API | Node, Hono, Zod validation, in-memory LRU cache, per-address rate limiting |
+| Core | TypeScript, strict, no network, Vitest |
+| Data | CoinGecko Pro API, Solana mainnet-beta RPC |
+| Hosting | Vercel, static web build plus a serverless API entry, custom domain `safesend.verdiktlabs.site` |
+| Tests | Vitest across core, API, and web, 72 tests |
+
+```text
+safe-send/
+  README.md                  this file
+  LICENSE                    MIT
+  vercel.json                Vercel build and output settings
+  api/
+    [...path].ts             serverless entry, routes /api/* to the Hono app
+  apps/
+    web/                     React app: Check, Scan wallet, Contacts
+      public/                logo mark, dark mark, favicon
+      src/
+        pages/               CheckPage, ScanPage, ContactsPage
+        components/          address comparison, check list
+        lib/                 API client, contacts, send flow, theme, store
+    api/                     Hono API: check, scan, token, health
+      src/                   app, CoinGecko client, Solana RPC client,
+                             cache, demo fixture, verify script, tests
+  packages/
+    core/                    pure checks, no network
+      src/                   address, canonical mints, checks C1 to C6,
+                             types and verdict, tests
+  docs/
+    assets/                  logo.svg, logo-dark.svg, logo.png,
+                             logo-dark.png, social-preview.png
+    screenshots/             product tour images, demo-mode fixture shots
+    DEMO.md                  real demo runbook, addresses, signatures
+    DECISIONS.md             what was verified, what changed, what is unknown
+    DEPLOY.md                Vercel, environment variables, domain, checks
+    PROGRESS.md              milestone by milestone build log
+    VIDEO_SCRIPT.md          demo video script and shot list
+    SUBMISSION_DRAFT.md      hackathon submission draft
+  .env.example               placeholder names only, never a real key
+```
+
+The logo in `docs/assets/` is the same Twin check mark the app uses: two
+address bars whose ends match, with the middle segment highlighted in
+green. `logo.svg` and `logo.png` are for light backgrounds,
+`logo-dark.svg` and `logo-dark.png` are for dark backgrounds, and
+`social-preview.png` at 1280 by 640 is the image to upload as the GitHub
+repository social preview, in the repository Settings, after the repo is
+created. GitHub does not read a social preview image from the README, so
+that one upload is a manual step, recorded here so it is not forgotten.
+
+
+## Run locally
+
+### Prerequisites
+
+- Node 20 or newer, with npm. The repo is an npm workspaces monorepo.
+- A CoinGecko Pro API key for live checks. Without one, the app still
+  runs, the labelled demo fixture works, and live routes return a plain
+  503 that says the key is missing.
+- A Solana mainnet RPC URL. The public RPC in `.env.example` works for a
+  first run, and a dedicated RPC such as Helius is better under load,
+  because the public RPC rate limits some calls.
+- Phantom or Solflare in the browser, only if you want to connect a
+  wallet and try the signing flow. Scanning and checking an address need
+  no wallet.
+
+### Configuration
+
+Copy the example file, then set your own values in `.env`. That file is
+gitignored, and a real key must never be committed, pasted into the
+frontend, or shared in chat.
+
+```sh
+cp .env.example .env
+```
+
+| Variable | Required | What it does |
+|---|---|---|
+| `COINGECKO_API_KEY` | Yes, for live checks | CoinGecko Pro API key, sent by the server as the `x-cg-pro-api-key` header |
+| `SOLANA_RPC_URL` | No | Solana mainnet RPC URL, falls back to `https://api.mainnet-beta.solana.com` |
+| `PORT` | No, local only | Local API port, defaults to 8787, not needed on Vercel |
+| `ALLOWED_ORIGIN` | No | CORS origin for the API, for example `http://localhost:5173` locally, or the live domain in production |
+
+One honest status note: in the builder's workspace, the local `.env`
+file still does not exist. The CoinGecko key is held in a secure vault
+and was verified live through that connector, but the vault does not
+reveal the stored key, so it cannot be copied into `.env` or into Vercel.
+The key owner pastes it himself, once, into local `.env` for local live
+checks, and into the Vercel environment variables for the live app.
+
+### Start
+
+```sh
+npm install
+npm run dev:api        # API on http://localhost:8787
+npm run dev:web        # web app on http://localhost:5173, proxies /api to the API
+```
+
+Then open the web app, click **Try the demo** to see the blocked screen
+with no key, or, with a key configured, scan the demo Me address and check
+the lookalike address from [Real demo proof](#real-demo-proof).
+
+### Verify the APIs
+
+```sh
+npm run verify:apis
+```
+
+This checks that the Solana RPC answers, and, when a CoinGecko key is set,
+that CoinGecko answers, that the coin list loads, and that the USDC Solana
+mint matches the expected mint. It reports what is set and what was
+skipped, and it never prints a key.
+
+## Tests and verification
+
+```sh
+npm test               # 72 tests: 44 core, 12 API, 16 web
+npm run build          # core, API, and web builds
+```
+
+| Suite | Count | What it covers |
+|---|---|---|
+| Core, `packages/core` | 44 | Address comparison and highlighting, canonical-mint matching, checks C1 to C6 including the 3 plus 2 demo case, token risk flags, wallet scan aggregation |
+| API, `apps/api` | 12 | Health, check validation, the demo block, the demo scan, token route without a key, unknown routes, and the history-reader regression tests |
+| Web, `apps/web` | 16 | Send amount conversion with no float error, token-account creation and rent, refusal when the payer holds no such token, the SOL path, simulation pass and refusal, contacts import parsing |
+
+Verification beyond the test suite, in the order it happened:
+
+- CoinGecko endpoint shapes were checked against the documentation, and
+  the claimed Analyst key was verified live, ping, coin list, and mint
+  match, through a secure connector. The key is not in this repo.
+- The send flow was proved read only against mainnet RPC: a real SOL
+  transfer was built, simulated with a 5,000 lamport fee estimate, and
+  refused as expected for an unfunded payer. Nothing was signed or sent
+  in that proof.
+- The demo transactions were then sent for real from the burner wallets
+  and confirmed finalized on mainnet-beta, with every signature in
+  [Real demo proof](#real-demo-proof).
+- Verifying the block from live history found and fixed two real bugs: a
+  non-existent RPC method name that silently dropped token transfers, and
+  incoming dust to a token account being missed. Regression tests now
+  cover both, and the block verifies with the fixed reader.
+- The web build passes, with one expected chunk-size warning for the
+  wallet adapter bundle. The mobile layout was verified at 375 pixels,
+  where a header overflow was found and fixed.
+
+What is not verified yet, said plainly: a real send through the app
+interface with real funds, the live deployed site, and the passed-screen
+screenshot. All three need the deploy and the CoinGecko key configured on
+the server, and none of them is claimed as done in this README.
+
+## Production deployment
+
+Hosting is Vercel, chosen by the team over a VPS, with the custom domain
+`safesend.verdiktlabs.site`. The full steps, including the domain and DNS
+record, are in [`docs/DEPLOY.md`](docs/DEPLOY.md). In short:
+
+1. Create the public GitHub repository `vickman787/safe-send`, empty, with
+   no README, licence, or gitignore added by GitHub, then push this repo.
+   The repository name was approved by the team on 11 Dec 2026, and the
+   push itself still waits for final approval.
+2. Upload `docs/assets/social-preview.png` as the repository social
+   preview image, in the GitHub repository Settings.
+3. Create the Vercel project from the GitHub repo, with the root
+   directory at the repo root. Vercel reads `vercel.json`: install with
+   `npm install`, build the web workspace, serve `apps/web/dist`, and
+   route `/api/*` to the serverless entry.
+4. Set the environment variables below in the Vercel project, for
+   Production. Never put them in the repo.
+
+   | Variable | Value |
+   |---|---|
+   | `COINGECKO_API_KEY` | The claimed CoinGecko Analyst Pro key, pasted by the key owner himself |
+   | `SOLANA_RPC_URL` | A Solana mainnet RPC URL, a dedicated RPC is recommended, the public RPC is the fallback |
+   | `ALLOWED_ORIGIN` | `https://safesend.verdiktlabs.site` |
+
+5. Deploy, check the Vercel preview, then add the custom domain
+   `safesend.verdiktlabs.site` and add exactly the DNS record Vercel
+   shows, where `verdiktlabs.site` DNS is managed.
+6. Verify the live app before submitting:
+
+   ```sh
+   curl https://safesend.verdiktlabs.site/api/health
+   # expect ok true, coingecko true, demo false
+
+   curl -s https://safesend.verdiktlabs.site/ | grep -i cg-pro
+   # expect no output, the key and its header name must not be in the page
+   ```
+
+   Then scan the demo Me address, check the lookalike address, confirm
+   the block, take the passed-screen screenshot from the Ada's Shop path,
+   and add it to this README before submitting.
+
+Without `COINGECKO_API_KEY` on Vercel, the deployed app will load and the
+labelled demo fixture will work, but live scan and check calls will return
+a plain 503. That would make the judge path fail, so the key step is not
+optional for submission.
+
+## Current limits and support
+
+- **Status:** Milestones 0 to 5 are done, the demo is done and verified,
+  and Milestone 6, GitHub, Vercel, video, and submission, is prepared and
+  waiting for final approval. Submissions close 15 Dec 2026, 23:59 UTC,
+  and the team target is 15 Dec, 18:00 UTC.
+- **Live app and video:** placeholders until the deploy and the recording
+  are done. The video script is in
+  [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) and the submission draft
+  is in [`docs/SUBMISSION_DRAFT.md`](docs/SUBMISSION_DRAFT.md).
+- **History window:** 90 days, 1,000 signatures, 50 parsed transactions
+  per check or scan. Older or busier poisoning can fall outside it.
+- **Cache:** in memory only. A restart clears it, and the next check
+  simply reads live data again.
+- **Public RPC:** rate limits some calls. A dedicated RPC is recommended
+  for the deployed app.
+- **Name:** "Safe Send" is a working name for the hackathon only.
+  "SafeSend" is an existing tax-software company and "Safe" is a major
+  crypto-wallet brand. Rename before any public launch beyond the
+  hackathon.
+- **Safety:** never send dust to anyone else's wallet, that is the scam
+  itself. Never paste a private key or seed phrase into Safe Send, into a
+  website, or into chat. Safe Send will never ask for one.
+- **Docs:** start with [`docs/DEMO.md`](docs/DEMO.md) for the proof,
+  [`docs/DECISIONS.md`](docs/DECISIONS.md) for what was verified and what
+  changed, [`docs/DEPLOY.md`](docs/DEPLOY.md) for hosting, and
+  [`docs/PROGRESS.md`](docs/PROGRESS.md) for the build log.
+- **Licence:** MIT, see [`LICENSE`](LICENSE). Token prices and data by
+  CoinGecko.
+
+Built from 1 Dec 2026 for the Long Tail hackathon, CoinGecko API and
+Superteam on Solana, Consumer Apps track, by team Verdikt Labs.

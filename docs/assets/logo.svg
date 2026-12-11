@@ -1,0 +1,8 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Safe Send logo">
+  <title>Safe Send</title>
+  <g fill="#0D1B2A">
+    <rect x="6" y="19" width="16" height="10" rx="5"/><rect x="42" y="19" width="16" height="10" rx="5"/>
+    <rect x="6" y="35" width="16" height="10" rx="5"/><rect x="42" y="35" width="16" height="10" rx="5"/>
+  </g>
+  <g fill="#13A876"><rect x="25" y="19" width="14" height="10" rx="2"/><rect x="25" y="35" width="14" height="10" rx="2"/></g>
+</svg>
