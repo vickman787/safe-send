@@ -7,7 +7,7 @@ import {
 } from "@safe-send/core";
 import type { TokenInfoInput, Transfer, TrustedContact } from "@safe-send/core";
 import { CoinGeckoClient, CoinGeckoError } from "./coingecko.js";
-import { SolanaRpc, readHistory, readRecipientStats } from "./solana.js";
+import { SolanaRpc, SOL_MINT, readHistory, readRecipientStats } from "./solana.js";
 import { LruCache } from "./cache.js";
 import { demoCheck, demoScan } from "./demo.js";
 
@@ -162,13 +162,24 @@ export function createApp(env: AppEnv): Hono {
     if (cached) return c.json(cached);
     try {
       const canonical = await canonicalCoins();
-      const accounts = await rpc().getTokenAccounts(body.address).catch(() => []);
+      const [accounts, solBalance] = await Promise.all([
+        rpc().getTokenAccounts(body.address).catch(() => []),
+        rpc().getSolBalance(body.address).catch(() => null),
+      ]);
       const held = accounts.slice(0, 20);
       const tokenInfos = new Map<string, TokenInfoInput>();
       await Promise.all(held.map(async (h) => {
         const t = await tokenInfoFor(h.mint);
         if (t.info) tokenInfos.set(h.mint, t.info);
       }));
+      // Native SOL is a balance too, priced through CoinGecko's wrapped-SOL
+      // mint data. If either lookup fails, SOL still shows, unpriced.
+      const heldForScan = held.map((h) => ({ mint: h.mint, symbol: tokenInfos.get(h.mint)?.symbol ?? "???", name: tokenInfos.get(h.mint)?.name, amount: h.amount }));
+      if (solBalance !== null && solBalance > 0) {
+        const sol = await tokenInfoFor(SOL_MINT).catch(() => null);
+        if (sol?.info) tokenInfos.set(SOL_MINT, { ...sol.info, symbol: "SOL", name: "Solana" });
+        heldForScan.unshift({ mint: SOL_MINT, symbol: "SOL", name: "Solana", amount: solBalance });
+      }
       // Price history transfers with the held-token prices, so dust
       // (amountUsd < $0.01) is recognised and dust recipients are not
       // counted as trusted contacts.
@@ -177,13 +188,14 @@ export function createApp(env: AppEnv): Hono {
         ...scanWallet({
           owner: body.address, windowDays: 90,
           incoming: history.incoming, outgoing: history.outgoing,
-          heldTokens: held.map((h) => ({ mint: h.mint, symbol: tokenInfos.get(h.mint)?.symbol ?? "???", name: tokenInfos.get(h.mint)?.name, amount: h.amount })),
+          heldTokens: heldForScan,
           tokenInfos, canonical,
           historyAvailable: history.historyAvailable, historyNote: history.note,
         }),
         demo: false,
       };
-      cache.set(cacheKey, result, 300_000);
+      // Balances are in the scan now, so keep the cache short.
+      cache.set(cacheKey, result, 60_000);
       return c.json(result);
     } catch (e) {
       if (e instanceof CoinGeckoError) return c.json({ error: e.message }, e.status === 429 ? 429 : 502);

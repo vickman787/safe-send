@@ -24,6 +24,7 @@ export interface ScanResponse {
   demo: boolean;
   lookalikes: { address: string; pretendsToBe: { address: string; name?: string }; prefixLen: number; suffixLen: number; appearedAt?: string; dustAmount?: number; dustSymbol?: string; dustUsd?: number }[];
   fakeTokens: { mint: string; showsAs: string; symbol: string; name?: string; reason: string; riskFlags?: string[] }[];
+  heldTokens?: { mint: string; symbol: string | null; name?: string; amount: number; priceUsd: number | null; valueUsd: number | null; coingeckoCoinId: string | null }[];
   trustedContacts: { address: string; name?: string; lastPaidAt?: string }[];
   historyAvailable: boolean;
   historyNote?: string;

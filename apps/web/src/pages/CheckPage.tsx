@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { PublicKey } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { isValidAddress } from "@safe-send/core";
 import { formatUsd, KNOWN_TOKENS, lookupToken, runCheck, shortAddress, type CheckResponse } from "../lib/api";
+import { balanceOfMint, formatTokenAmount, isInsufficient } from "../lib/balance";
 import { buildTransfer, formatSol, simulateTransfer, type SendPlan, type SimulationResult } from "../lib/send";
 import { addRecentCheck, loadContacts, loadRecentChecks, reportAddress, saveContact, type RecentCheck, type SavedContact } from "../lib/store";
 import { AddressLine, StatusIcon } from "../components/AddressCompare";
 import { CheckList } from "../components/CheckList";
 
 const STEPS = ["Reading your history…", "Checking the token with CoinGecko…", "Comparing addresses…"];
+const SOL_MINT = "So11111111111111111111111111111111111111112";
 
 interface WalletToken {
   mint: string;
@@ -35,48 +37,82 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
   const [recent, setRecent] = useState<RecentCheck[]>(() => loadRecentChecks());
   const [walletTokens, setWalletTokens] = useState<WalletToken[] | null>(null);
   const [priceNote, setPriceNote] = useState("");
+  const [solBalance, setSolBalance] = useState<number | null>(null);
+  const [tokenBalanceRows, setTokenBalanceRows] = useState<{ mint: string; amount: number }[] | null>(null);
+  const [balanceError, setBalanceError] = useState(false);
+  const { connection } = useConnection();
 
   const effectiveMint = mint === "custom" ? customMint : mint;
+  const selectedSymbol = KNOWN_TOKENS.find((t) => t.mint === effectiveMint)?.symbol
+    ?? walletTokens?.find((t) => t.mint === effectiveMint)?.symbol
+    ?? "tokens";
+  const selectedBalance: number | null = !owner
+    ? null
+    : effectiveMint === SOL_MINT
+      ? solBalance
+      : tokenBalanceRows === null
+        ? null
+        : isValidAddress(effectiveMint)
+          ? balanceOfMint(tokenBalanceRows, effectiveMint)
+          : null;
+  const insufficient = isInsufficient(Number(amount), selectedBalance);
+  const balanceLabel = selectedBalance !== null
+    ? `${formatTokenAmount(selectedBalance)} ${selectedSymbol}`
+    : null;
 
   useEffect(() => {
     if (!owner) {
       setWalletTokens(null);
+      setSolBalance(null);
+      setTokenBalanceRows(null);
+      setBalanceError(false);
       return;
     }
     let cancelled = false;
+    setBalanceError(false);
     (async () => {
       try {
-        const conn = new Connection("https://api.mainnet-beta.solana.com", "confirmed");
-        const accounts = await conn.getParsedTokenAccountsByOwner(new PublicKey(owner), { programId: TOKEN_PROGRAM_ID });
-        const rows: WalletToken[] = [];
-        for (const a of accounts.value.slice(0, 12)) {
+        const ownerKey = new PublicKey(owner);
+        const [lamports, accounts] = await Promise.all([
+          connection.getBalance(ownerKey, "confirmed"),
+          connection.getParsedTokenAccountsByOwner(ownerKey, { programId: TOKEN_PROGRAM_ID }),
+        ]);
+        if (cancelled) return;
+        setSolBalance(lamports / 1e9);
+        const allRows = accounts.value.map((a) => {
           const info = a.account.data.parsed.info;
-          const tokenMint: string = info.mint;
-          const amount = Number(info.tokenAmount.uiAmount ?? 0);
-          if (amount <= 0) continue;
+          return { mint: info.mint as string, amount: Number(info.tokenAmount.uiAmount ?? 0) };
+        });
+        setTokenBalanceRows(allRows);
+        const rows: WalletToken[] = [];
+        for (const r of allRows.slice(0, 12)) {
+          if (r.amount <= 0) continue;
           let symbol: string | null = null;
           let fake = false;
           try {
-            const t = await lookupToken(tokenMint);
+            const t = await lookupToken(r.mint);
             symbol = t.symbol;
             fake = t.checks.some((c) => c.id === "C3" && c.status === "fail");
           } catch {
             symbol = null;
           }
-          if (!cancelled) rows.push({ mint: tokenMint, symbol, amount, fake });
+          if (!cancelled) rows.push({ mint: r.mint, symbol, amount: r.amount, fake });
         }
         if (!cancelled) {
           rows.sort((a, b) => Number(a.fake) - Number(b.fake));
           setWalletTokens(rows);
         }
       } catch {
-        if (!cancelled) setWalletTokens([]);
+        if (!cancelled) {
+          setWalletTokens([]);
+          setBalanceError(true);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [owner]);
+  }, [owner, connection]);
 
   useEffect(() => {
     if (!loading) return;
@@ -147,6 +183,7 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
 
   if (result) {
     return <ResultView result={result} demo={demo} recipient={recipient} mint={effectiveMint} amount={amount} currency={currency} contacts={contacts}
+      insufficient={demo ? false : insufficient} balanceLabel={demo ? null : balanceLabel} solBalance={demo ? null : solBalance}
       onBack={() => setResult(null)}
       onSendInstead={(addr) => { setRecipient(addr); setResult(null); void doCheck(addr); }}
       onReport={() => { reportAddress(recipient); setReported(true); }}
@@ -204,6 +241,26 @@ export function CheckPage({ owner, onScan }: { owner?: string; onScan: () => voi
               <input id="amount" className="input" type="number" min="0" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
           </div>
+          {owner && (
+            <div style={{ marginBottom: 14, fontSize: 14 }}>
+              {balanceError ? (
+                <span style={{ color: "var(--muted)" }}>Balance could not be read right now. Checks still run, and your wallet will show the balance before you sign.</span>
+              ) : selectedBalance === null || solBalance === null ? (
+                <span style={{ color: "var(--muted)" }}>Reading your balance…</span>
+              ) : (
+                <span style={{ color: "var(--text-2)" }}>
+                  Balance: <strong className="mono">{formatTokenAmount(selectedBalance)} {selectedSymbol}</strong>
+                  {effectiveMint !== SOL_MINT && <> · <span className="mono">{formatTokenAmount(solBalance)} SOL</span> for fees</>}
+                </span>
+              )}
+              {insufficient && balanceLabel && (
+                <p role="alert" style={{ color: "var(--danger)", fontWeight: 700, margin: "8px 0 0" }}>
+                  That is more than you have. You have {balanceLabel}, so this amount cannot be sent. You can still run the checks.
+                  {effectiveMint === SOL_MINT && " Remember the network fee also comes out of your SOL."}
+                </p>
+              )}
+            </div>
+          )}
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14 }}>
             <label htmlFor="currency" style={{ margin: 0 }}>Value in</label>
             <select id="currency" className="input" style={{ width: 110 }} value={currency} onChange={(e) => setCurrency(e.target.value)}>
@@ -254,9 +311,10 @@ type SendStage = "idle" | "building" | "simulating" | "ready" | "signing" | "sen
  * sign. In demo mode nothing is ever signed: the fixture addresses are not
  * real, so the flow stops with a plain explanation.
  */
-function SendFlow({ recipient, mint, amount, symbol, value, demo, recipientName, onSent }: {
+function SendFlow({ recipient, mint, amount, symbol, value, demo, recipientName, onSent, insufficient = false, balanceLabel = null }: {
   recipient: string; mint: string; amount: string; symbol: string; value: string; demo: boolean;
   recipientName?: string; onSent: (signature: string) => void;
+  insufficient?: boolean; balanceLabel?: string | null;
 }) {
   const { connection } = useConnection();
   const { publicKey, connected, sendTransaction } = useWallet();
@@ -278,6 +336,11 @@ function SendFlow({ recipient, mint, amount, symbol, value, demo, recipientName,
     if (!connected || !publicKey) {
       setStage("error");
       setError("Connect your wallet first, then send.");
+      return;
+    }
+    if (insufficient) {
+      setStage("error");
+      setError(`That is more than you have${balanceLabel ? ` (${balanceLabel})` : ""}. Lower the amount, then check again. Nothing was sent.`);
       return;
     }
     const n = Number(amount);
@@ -343,8 +406,14 @@ function SendFlow({ recipient, mint, amount, symbol, value, demo, recipientName,
     <div>
       {stage === "idle" && (
         <>
-          <p style={{ color: "var(--muted)", fontSize: 14 }}>Your wallet will show the same details to confirm.</p>
-          <button className="btn btn-send" type="button" onClick={() => void start()} disabled={!connected}>
+          {insufficient ? (
+            <p role="alert" style={{ color: "var(--danger)", fontWeight: 700 }}>
+              That is more than you have{balanceLabel ? <> (<span className="mono">{balanceLabel}</span>)</> : null}. Lower the amount, then check again.
+            </p>
+          ) : (
+            <p style={{ color: "var(--muted)", fontSize: 14 }}>Your wallet will show the same details to confirm.</p>
+          )}
+          <button className="btn btn-send" type="button" onClick={() => void start()} disabled={!connected || insufficient}>
             Sign and send in wallet
           </button>
           {!connected && <p style={{ color: "var(--muted)", fontSize: 14 }}>Connect your wallet to send.</p>}
@@ -365,7 +434,7 @@ function SendFlow({ recipient, mint, amount, symbol, value, demo, recipientName,
             <p style={{ color: "var(--text-2)" }}>The recipient has no {symbol} account yet, so one will be created for them. That costs {formatSol(plan.rentLamports)} in rent, paid by you, and it is refundable if the account is closed later.</p>
           )}
           <p style={{ color: "var(--text-2)" }}>Network fee: {simulation.feeLamports !== null ? `about ${formatSol(simulation.feeLamports)}` : "shown in your wallet"}.</p>
-          <button className="btn btn-send" type="button" onClick={() => void sign()}>Sign in wallet</button>
+          <button className="btn btn-send" type="button" onClick={() => void sign()} disabled={insufficient}>Sign in wallet</button>
           <p><button className="btn-ghost btn" type="button" onClick={() => { setStage("idle"); setPlan(null); setSimulation(null); }}>Cancel</button></p>
         </div>
       )}
@@ -380,10 +449,11 @@ function SendFlow({ recipient, mint, amount, symbol, value, demo, recipientName,
   );
 }
 
-function ResultView({ result, demo, recipient, mint, amount, currency, contacts, onBack, onSendInstead, onReport, reported, onSaveContact, saved, onSent }: {
+function ResultView({ result, demo, recipient, mint, amount, currency, contacts, onBack, onSendInstead, onReport, reported, onSaveContact, saved, onSent, insufficient = false, balanceLabel = null, solBalance = null }: {
   result: CheckResponse; demo: boolean; recipient: string; mint: string; amount: string; currency: string; contacts: SavedContact[];
   onBack: () => void; onSendInstead: (addr: string) => void; onReport: () => void; reported: boolean;
   onSaveContact: () => void; saved: boolean; onSent: (signature: string) => void;
+  insufficient?: boolean; balanceLabel?: string | null; solBalance?: number | null;
 }) {
   const blocked = result.verdict === "block";
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -436,12 +506,19 @@ function ResultView({ result, demo, recipient, mint, amount, currency, contacts,
             <h3 style={{ marginTop: 0 }}>You're sending</h3>
             <p style={{ fontSize: 32, fontWeight: 800, margin: "4px 0" }}>{amount} {symbol}</p>
             <p style={{ color: "var(--text-2)" }}>≈ {value} ({currency})</p>
+            {balanceLabel && (
+              <p style={{ color: "var(--text-2)", fontSize: 14 }}>
+                Your balance: <strong className="mono">{balanceLabel}</strong>
+                {solBalance !== null && mint !== SOL_MINT && <> · <span className="mono">{formatTokenAmount(solBalance)} SOL</span> for fees</>}
+              </p>
+            )}
             <p>To: <strong>{trusted?.name ?? shortAddress(recipient)}</strong> <span className="mono">{shortAddress(recipient)}</span></p>
             {result.verdict === "caution" && (
               <p style={{ color: "var(--warn-text)", fontWeight: 700 }}>There are warnings above. Read them before you send.</p>
             )}
             <SendFlow recipient={recipient} mint={mint} amount={amount} symbol={symbol} value={value} demo={demo}
-              recipientName={trusted?.name ?? shortAddress(recipient)} onSent={onSent} />
+              recipientName={trusted?.name ?? shortAddress(recipient)} onSent={onSent}
+              insufficient={insufficient} balanceLabel={balanceLabel} />
             {!saved && !contacts.some((c) => c.address === recipient) && (
               <p><button className="btn-ghost btn" type="button" onClick={onSaveContact}>Save as contact</button></p>
             )}
@@ -474,7 +551,8 @@ function ResultView({ result, demo, recipient, mint, amount, currency, contacts,
               <p style={{ color: "var(--muted)", fontSize: 14 }}>Type: <span className="mono">{recipient.slice(0, 6)}{recipient.slice(-6)}</span></p>
               {overrideReady && (
                 <SendFlow recipient={recipient} mint={mint} amount={amount} symbol={symbol} value={value} demo={demo}
-                  recipientName={shortAddress(recipient)} onSent={onSent} />
+                  recipientName={shortAddress(recipient)} onSent={onSent}
+                  insufficient={insufficient} balanceLabel={balanceLabel} />
               )}
               <p><button className="btn-ghost btn" type="button" onClick={() => { setOverrideOpen(false); setConfirmText(""); }}>Never mind</button></p>
             </div>

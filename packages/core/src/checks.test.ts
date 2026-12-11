@@ -222,4 +222,32 @@ describe("scanWallet", () => {
     expect(result.lookalikes).toHaveLength(0);
     expect(result.fakeTokens).toHaveLength(0);
   });
+  it("returns held-token balances priced from CoinGecko data, unpriced as null", () => {
+    const result = scanWallet({
+      owner: ME, windowDays: 90, incoming: [], outgoing: [],
+      heldTokens: [
+        { mint: usdcInfo.mint, symbol: "USDC", name: "USD Coin", amount: 0.03 },
+        { mint: usdcInfo.mint, symbol: "USDC", name: "USD Coin", amount: 0.02 },
+        { mint: "Fake1111111111111111111111111111111111111", symbol: "USDC", name: "USD Coin", amount: 5000 },
+        { mint: "Zero1111111111111111111111111111111111111", symbol: "ZERO", amount: 0 },
+      ],
+      tokenInfos: new Map([
+        [usdcInfo.mint, usdcInfo],
+        ["Fake1111111111111111111111111111111111111", { mint: "Fake1111111111111111111111111111111111111", name: "USD Coin", symbol: "USDC", priceUsd: null, liquidityUsd: 0 }],
+      ]),
+      canonical: SEED_CANONICAL, historyAvailable: true,
+    });
+    expect(result.heldTokens).toHaveLength(2);
+    const usdc = result.heldTokens.find((t) => t.mint === usdcInfo.mint);
+    expect(usdc?.amount).toBeCloseTo(0.05);
+    expect(usdc?.priceUsd).toBe(usdcInfo.priceUsd);
+    expect(usdc?.valueUsd).toBeCloseTo(0.05 * (usdcInfo.priceUsd ?? 0));
+    expect(usdc?.coingeckoCoinId).toBe(usdcInfo.coingeckoCoinId);
+    const fake = result.heldTokens.find((t) => t.mint.startsWith("Fake"));
+    expect(fake?.amount).toBe(5000);
+    expect(fake?.priceUsd).toBeNull();
+    expect(fake?.valueUsd).toBeNull();
+    // Priced tokens sort before unpriced ones.
+    expect(result.heldTokens[0].mint).toBe(usdcInfo.mint);
+  });
 });

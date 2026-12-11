@@ -70,11 +70,21 @@ describe("POST /api/scan", () => {
       body: JSON.stringify({ address: "MeM7QkR2tYx9wZs4BnC8dF5gHjL3vA6pQ2wE", demo: true }),
     });
     expect(res.status).toBe(200);
-    const body = await res.json() as { demo: boolean; lookalikes: unknown[]; fakeTokens: unknown[]; trustedContacts: unknown[] };
+    const body = await res.json() as {
+      demo: boolean; lookalikes: unknown[]; fakeTokens: unknown[]; trustedContacts: unknown[];
+      heldTokens: { mint: string; symbol: string | null; amount: number; priceUsd: number | null; valueUsd: number | null; coingeckoCoinId: string | null }[];
+    };
     expect(body.demo).toBe(true);
     expect(body.lookalikes).toHaveLength(1);
     expect(body.fakeTokens).toHaveLength(1);
     expect(body.trustedContacts).toHaveLength(1);
+    expect(body.heldTokens).toHaveLength(2);
+    const usdc = body.heldTokens.find((t) => t.symbol === "USDC" && t.valueUsd !== null);
+    expect(usdc?.amount).toBe(100);
+    expect(usdc?.valueUsd).toBe(100);
+    const fake = body.heldTokens.find((t) => t.valueUsd === null);
+    expect(fake?.amount).toBe(5000);
+    expect(fake?.priceUsd).toBeNull();
   });
 });
 

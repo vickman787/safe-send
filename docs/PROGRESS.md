@@ -178,3 +178,20 @@
   step; the README text update does not embed them until they are in the
   repo, so no broken image link is shown.
 - Video not recorded yet. Submission not done yet.
+
+## 11 Dec 2026, balances added
+
+- Check page: with a wallet connected, shows the selected-token balance
+  and SOL balance for fees near the amount field, updates on token or
+  wallet change, treats no token account as 0, and warns plainly with
+  signing disabled when the amount is more than the balance. Checks can
+  still run. Balances are public data read in the browser; no server RPC
+  key is exposed.
+- Scan: API response now includes `heldTokens` (mint, symbol, name,
+  amount, CoinGecko price and dollar value or honest nulls, CoinGecko
+  coin id), including native SOL. Scan page shows a "Tokens in this
+  wallet" section with balances, values, and a priced total, distinct
+  from the fake-token section. Demo fixture scan carries the same shape
+  and stays labelled demo.
+- Tests: 79 passing (45 core, 12 API, 22 web), typecheck clean, web
+  build clean.

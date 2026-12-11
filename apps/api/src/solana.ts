@@ -40,6 +40,12 @@ export class SolanaRpc {
     return this.call<string>("getHealth", []);
   }
 
+  /** Native SOL balance in SOL (not lamports). */
+  async getSolBalance(address: string): Promise<number> {
+    const r = await this.call<{ value: number }>("getBalance", [address]);
+    return (r.value ?? 0) / 1e9;
+  }
+
   async getSignatures(address: string, limit = MAX_SIGNATURES): Promise<RpcSignature[]> {
     return this.call<RpcSignature[]>("getSignaturesForAddress", [address, { limit }]);
   }

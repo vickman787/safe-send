@@ -1,7 +1,7 @@
 import { commonPrefixLen, commonSuffixLen, foldName, shortAddress } from "./address.js";
 import { findCanonicalByMint, isImpostorMint, type CanonicalCoin } from "./canonical.js";
 import type {
-  CheckResult, LookalikeMatch, RecipientStats, ScanFakeToken, ScanLookalike, ScanResult,
+  CheckResult, LookalikeMatch, RecipientStats, ScanFakeToken, ScanHeldToken, ScanLookalike, ScanResult,
   TokenInfoInput, Transfer, TrustedContact, Verdict,
 } from "./types.js";
 import { verdictOf } from "./types.js";
@@ -334,7 +334,29 @@ export function scanWallet(input: {
       }
     }
   }
-  return { address: input.owner, windowDays: input.windowDays, lookalikes, fakeTokens, trustedContacts: trusted, historyAvailable: input.historyAvailable, historyNote: input.historyNote };
+  // Held-token balances, aggregated by mint (a wallet can hold several
+  // token accounts for one mint), priced only when CoinGecko gave a price.
+  // Unpriced tokens keep honest nulls, never an invented value.
+  const heldByMint = new Map<string, ScanHeldToken>();
+  for (const held of input.heldTokens) {
+    if (!(held.amount > 0)) continue;
+    const info = input.tokenInfos.get(held.mint);
+    const priceUsd = info?.priceUsd ?? null;
+    const prev = heldByMint.get(held.mint);
+    const amount = (prev?.amount ?? 0) + held.amount;
+    heldByMint.set(held.mint, {
+      mint: held.mint,
+      symbol: info?.symbol ?? (held.symbol && held.symbol !== "???" ? held.symbol : null),
+      name: info?.name ?? held.name,
+      amount,
+      priceUsd,
+      valueUsd: priceUsd !== null ? amount * priceUsd : null,
+      coingeckoCoinId: info?.coingeckoCoinId ?? null,
+    });
+  }
+  const heldTokens = [...heldByMint.values()].sort((a, b) =>
+    (b.valueUsd ?? -1) - (a.valueUsd ?? -1) || b.amount - a.amount);
+  return { address: input.owner, windowDays: input.windowDays, lookalikes, fakeTokens, heldTokens, trustedContacts: trusted, historyAvailable: input.historyAvailable, historyNote: input.historyNote };
 }
 
-export type { CheckResult, LookalikeMatch, RecipientStats, ScanFakeToken, ScanLookalike, ScanResult, TokenInfoInput, Transfer, TrustedContact, Verdict };
+export type { CheckResult, LookalikeMatch, RecipientStats, ScanFakeToken, ScanHeldToken, ScanLookalike, ScanResult, TokenInfoInput, Transfer, TrustedContact, Verdict };

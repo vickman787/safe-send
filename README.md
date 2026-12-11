@@ -66,7 +66,7 @@ this README are real mainnet wallets with real transactions.
 | Chain | Solana mainnet-beta, because the CoinGecko token data and the poisoning history are mainnet data |
 | Data | CoinGecko Pro API for token identity, price, liquidity, and risk; Solana RPC for wallet history |
 | Proof | A real lookalike planted real dust 4 seconds after a real 1 USDT payment, and Safe Send blocks it, see [the demo proof](#real-demo-proof) |
-| Tests | 72 passing: 44 core, 12 API, 16 web, plus a clean web build |
+| Tests | 79 passing: 45 core, 12 API, 22 web, plus a clean web build |
 | Hosting | Vercel, at `safesend.verdiktlabs.site`, live and verified 11 Dec 2026 |
 | Hackathon | Long Tail, CoinGecko API and Superteam on Solana, Consumer Apps track, team Verdikt Labs, submissions close 15 Dec 2026, 23:59 UTC |
 
@@ -125,7 +125,10 @@ transactions and addresses further down this page.
 ![Check screen, with the recipient, token, and amount form](docs/screenshots/01-home.png)
 
 *The home screen. Paste the recipient, choose the token and amount, and
-run the checks. Nothing is sent until you approve it in your wallet.*
+run the checks. With a wallet connected it also shows your balance for
+the selected token and your SOL for fees, and warns before signing if
+the amount is more than you have. Nothing is sent until you approve it
+in your wallet.*
 
 ### Blocked: this looks like a copied address
 
@@ -140,8 +143,9 @@ the planted dust and when it arrived after the real payment.*
 ![Wallet scan screen, with lookalikes, fake tokens, and trusted contacts](docs/screenshots/03-scan.png)
 
 *The scan. Read-only, and it works on any Solana address with no wallet
-connected. It lists lookalike addresses in the history, tokens pretending
-to be real, and the people that wallet has actually paid.*
+connected. It lists the tokens in the wallet with balances and CoinGecko
+dollar values where priced, lookalike addresses in the history, tokens
+pretending to be real, and the people that wallet has actually paid.*
 
 ### Contacts
 
@@ -179,8 +183,8 @@ and dust checks pass; it is a caution today, not a pure pass.*
 
 | Part | What the user does | What Safe Send delivers |
 |---|---|---|
-| Check | Pastes a recipient, chooses a token and an amount, runs the checks | Six checks, C1 to C6, a pass, caution, or block verdict, the whole-address comparison, and plain-language evidence for every check |
-| Scan wallet | Pastes any Solana address, or connects a wallet and scans it | Lookalike addresses in the last 90 days of history, fake tokens held, and trusted contacts derived from real payments, all read only |
+| Check | Pastes a recipient, chooses a token and an amount, runs the checks | Your SOL and selected-token balance when a wallet is connected, a clear warning and no signing when the amount is more than you have, six checks, C1 to C6, a pass, caution, or block verdict, the whole-address comparison, and plain-language evidence for every check |
+| Scan wallet | Pastes any Solana address, or connects a wallet and scans it | Tokens in this wallet with balances and CoinGecko dollar values where priced, lookalike addresses in the last 90 days of history, fake tokens held, and trusted contacts derived from real payments, all read only |
 | Contacts | Saves names and addresses, imports or exports a list | A trusted set for the checks, with lookalike warnings on add and on import, stored only in the browser |
 | Send | Approves in their own wallet, only after a pass or a caution | A simulated `transferChecked` for tokens, or a plain SOL transfer, with rent and fee shown before signing, then the signature and a Solscan link |
 | Blocked path | Reads why it stopped | Send to the trusted address instead, cancel, or report, plus one small deliberate override that asks for the first 6 and last 6 characters |
@@ -448,7 +452,7 @@ routes return a plain 503 that says what is missing.
 | Core | TypeScript, strict, no network, Vitest |
 | Data | CoinGecko Pro API, Solana mainnet-beta RPC |
 | Hosting | Vercel, static web build plus a serverless API entry, custom domain `safesend.verdiktlabs.site` |
-| Tests | Vitest across core, API, and web, 72 tests |
+| Tests | Vitest across core, API, and web, 79 tests |
 
 ```text
 safe-send/
@@ -559,15 +563,15 @@ skipped, and it never prints a key.
 ## Tests and verification
 
 ```sh
-npm test               # 72 tests: 44 core, 12 API, 16 web
+npm test               # 79 tests: 45 core, 12 API, 22 web
 npm run build          # core, API, and web builds
 ```
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Core, `packages/core` | 44 | Address comparison and highlighting, canonical-mint matching, checks C1 to C6 including the 3 plus 2 demo case, token risk flags, wallet scan aggregation |
+| Core, `packages/core` | 45 | Address comparison and highlighting, canonical-mint matching, checks C1 to C6 including the 3 plus 2 demo case, token risk flags, wallet scan aggregation |
 | API, `apps/api` | 12 | Health, check validation, the demo block, the demo scan, token route without a key, unknown routes, and the history-reader regression tests |
-| Web, `apps/web` | 16 | Send amount conversion with no float error, token-account creation and rent, refusal when the payer holds no such token, the SOL path, simulation pass and refusal, contacts import parsing |
+| Web, `apps/web` | 22 | Balance formatting and insufficient-balance logic, send amount conversion with no float error, token-account creation and rent, refusal when the payer holds no such token, the SOL path, simulation pass and refusal, contacts import parsing |
 
 Verification beyond the test suite, in the order it happened:
 

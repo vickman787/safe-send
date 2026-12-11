@@ -83,11 +83,22 @@ export interface ScanFakeToken {
   riskFlags?: string[];
 }
 
+export interface ScanHeldToken {
+  mint: string;
+  symbol: string | null;
+  name?: string;
+  amount: number;
+  priceUsd: number | null;
+  valueUsd: number | null;
+  coingeckoCoinId: string | null;
+}
+
 export interface ScanResult {
   address: string;
   windowDays: number;
   lookalikes: ScanLookalike[];
   fakeTokens: ScanFakeToken[];
+  heldTokens: ScanHeldToken[];
   trustedContacts: TrustedContact[];
   historyAvailable: boolean;
   historyNote?: string;

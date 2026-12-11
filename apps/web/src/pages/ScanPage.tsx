@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { isValidAddress } from "@safe-send/core";
-import { runScan, shortAddress, type ScanResponse } from "../lib/api";
+import { formatUsd, runScan, shortAddress, type ScanResponse } from "../lib/api";
+import { formatTokenAmount } from "../lib/balance";
 import { hideToken, loadBlocklist, loadContacts, loadHiddenTokens } from "../lib/store";
 import { AddressLine } from "../components/AddressCompare";
 
@@ -42,6 +43,9 @@ export function ScanPage({ owner }: { owner?: string }) {
 
   const lookalikes = (result?.lookalikes ?? []).filter((l) => !blocklist.includes(l.address));
   const fakeTokens = (result?.fakeTokens ?? []).filter((t) => !hidden.includes(t.mint));
+  const heldTokens = result?.heldTokens ?? [];
+  const pricedTotal = heldTokens.reduce((sum, t) => sum + (t.valueUsd ?? 0), 0);
+  const hasPriced = heldTokens.some((t) => t.valueUsd !== null);
 
   return (
     <div>
@@ -92,6 +96,35 @@ export function ScanPage({ owner }: { owner?: string }) {
               <div>Trusted contacts</div>
             </div>
           </div>
+
+          {heldTokens.length > 0 && (
+            <div style={{ marginTop: 24 }}>
+              <h2>Tokens in this wallet</h2>
+              <p style={{ color: "var(--muted)" }}>
+                Balances read from Solana, valued with CoinGecko prices where CoinGecko knows the token.
+                {hasPriced && <> Priced total: <strong className="mono">{formatUsd(pricedTotal)}</strong>.</>}
+                {demo && " Demo data."}
+              </p>
+              <div className="table-wrap card">
+                <table>
+                  <thead><tr><th>Token</th><th>Balance</th><th>Value</th></tr></thead>
+                  <tbody>
+                    {heldTokens.map((t) => (
+                      <tr key={t.mint}>
+                        <td>
+                          <strong>{t.symbol ?? "Unknown token"}</strong>
+                          {t.name && t.name !== t.symbol ? <><br /><span style={{ color: "var(--muted)", fontSize: 13 }}>{t.name}</span></> : null}
+                          <br /><span className="addr" style={{ fontSize: 12 }}>{shortAddress(t.mint)}</span>
+                        </td>
+                        <td className="mono">{formatTokenAmount(t.amount)}{t.symbol ? ` ${t.symbol}` : ""}</td>
+                        <td className="mono">{t.valueUsd !== null ? formatUsd(t.valueUsd) : "No CoinGecko price"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {lookalikes.length === 0 && fakeTokens.length === 0 ? (
             <div className="card" style={{ padding: 32, marginTop: 20, textAlign: "center" }}>
