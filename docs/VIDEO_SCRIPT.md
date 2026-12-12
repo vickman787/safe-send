@@ -1,11 +1,16 @@
 # Demo video script — Safe Send
 
-Status: **script prepared, not recorded.** Length target is 2 minutes
-45 seconds, and it must stay under 3 minutes. Record the live app at
-https://safesend.verdiktlabs.site after the deploy, with the CoinGecko key
-set in Vercel, so every check in the video is a live check. Do not record
-the labelled demo fixture as if it were real. If a fixture screen is shown
-at all, say on camera that it is labelled demo data.
+Status: **final re-record script, updated 11 Dec 2026.** Earlier versions
+were recorded locally (latest 2:46 with balances) but superseded by the
+11 Dec fixes. Record the final version on Sat 12 Dec 2026 after
+08:46 WAT, when Ada's Shop's address-age caution clears, so Ada's Shop
+with USDC shows a clean pass. Length target is 2 minutes 45 seconds,
+and it must stay under 3 minutes. Record the live app at
+https://safesend.verdiktlabs.site, so every check in the video is a live
+check, with balances shown. Do not record the labelled demo fixture as
+if it were real. If a fixture screen is shown at all, say on camera that
+it is labelled demo data. Leave the finished video for the user's
+approval, no upload or submission without his go-ahead.
 
 Before recording, have these ready in a notes file so you can paste them
 without typing on camera:
@@ -42,14 +47,16 @@ this way in eleven months."
 ### 0:20 to 0:50, scan the real demo wallet
 
 Screen: go to Wallet scan, paste the Me address, run the scan. Hold on
-the result, one lookalike address, and Ada's Shop as a trusted contact.
-Point at the lookalike row, then at the trusted contact.
+the result: the tokens in this wallet with balances priced by CoinGecko,
+one lookalike address, and Ada's Shop as a trusted contact. Point at
+the balances, then the lookalike row, then the trusted contact.
 
 Voiceover: "This is a real demo wallet, and anyone can scan it without
-connecting anything. Safe Send read its recent history and found a
-lookalike address pretending to be Ada's Shop, a shop this wallet really
-paid. It also found Ada's Shop itself, as a trusted contact, because the
-real payment is in the history."
+connecting anything. Safe Send shows what it holds, priced by
+CoinGecko, and read its recent history. It found a lookalike address
+pretending to be Ada's Shop, a shop this wallet really paid. It also
+found Ada's Shop itself, as a trusted contact, because the real payment
+is in the history."
 
 Note for the recording: this demo wallet is not claimed to hold a fake
 token, so do not say that it does. The fake token check is shown in the
@@ -58,13 +65,17 @@ checks tokens a wallet holds against CoinGecko data.
 
 ### 0:50 to 1:30, paste the lookalike and get blocked
 
-Screen: go to Check, paste the lookalike address, choose USDT, enter an
-amount such as 10, and run the checks. Hold on the red banner, then scroll
-slowly through the whole-address comparison and the evidence rows. Make
-sure the CoinGecko credit next to the token evidence is visible.
+Screen: click "Check a payment from this wallet" on the scan result, so
+the Check page shows "Checking as CgTc…GJA (read only)". Paste the
+lookalike address, choose USDT, enter amount 1, and run the checks.
+This is the real block with no wallet connected. Hold on the red
+banner, then scroll slowly through the whole-address comparison and
+the evidence rows. Make sure the CoinGecko credit next to the token
+evidence is visible.
 
-Voiceover: "Now I paste the lookalike, the address someone might copy by
-mistake, and I run the checks. Stop. It starts and ends like Ada's Shop,
+Voiceover: "Now I check a payment from this wallet, no wallet
+connected, and paste the lookalike, the address someone might copy by
+mistake. Stop. It starts and ends like Ada's Shop,
 but the middle is different, and Safe Send shows me the whole address so
 I can see it. It also planted itself in the history, sending dust back
 four seconds after the real one USDT payment. And my token is checked
@@ -73,17 +84,21 @@ in plain money."
 
 ### 1:30 to 2:05, send to the real address instead
 
-Screen: click "Send to Ada's Shop instead", run the checks again, and hold
-on the passed screen. Show the amount, the value in dollars, the
-recipient, the fee, and the sign button. If a live signing send has been
-approved and set up safely, sign it here and show the Solscan link. If
-not, do not sign, and cut to the confirmed demo payment on Solscan.
+Screen: click "Send to Ada's Shop instead", switch the token to real
+USDC (USDT still warns on top-10 holder concentration, so USDC is the
+clean-pass token), run the checks again, and hold on the passed screen.
+Verify the clean pass is real before recording this scene, it depends
+on the address-age caution clearing after 12 Dec, 08:46 WAT. Show the
+amount, the value in dollars, and the recipient. Do not sign, no
+wallet is connected in this path, cut to the confirmed demo payment
+on Solscan.
 
-Voiceover: "One click switches me to the real Ada's Shop, and now every
-check passes. The whole address matches the one I paid before, the token
-is real, and the value is clear before I sign anything. My wallet signs
-every transaction, and Safe Send never holds my funds. This payment is
-already confirmed on Solana, and here it is on Solscan."
+Voiceover: "One click switches me to the real Ada's Shop. With real
+USDC, every check passes. The whole address matches the one I paid
+before, the token is real, and the value is clear before I sign
+anything. My wallet signs every transaction, and Safe Send never holds
+my funds. This payment is already confirmed on Solana, and here it is
+on Solscan."
 
 ### 2:05 to 2:30, how it works
 

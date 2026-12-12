@@ -4,9 +4,9 @@ Status: **draft prepared, not submitted.** Do not submit this, and do not
 sign in to Superteam Earn, until the user has seen the filled form and
 approved it. The exact form fields still need to be checked on the live
 Consumer Apps listing at submission time, because they were not verified
-from inside a signed-in account during preparation. Fill the placeholders
-below only after the GitHub push, the Vercel deploy, and the video upload
-are done and verified live.
+from inside a signed-in account during preparation. The GitHub repo and
+the Vercel deploy are done and verified live (11 Dec 2026), and the
+demo video is live on YouTube (12 Dec 2026). No placeholders remain.
 
 - Hackathon: Long Tail, CoinGecko API x Superteam, on Solana
 - Track: Consumer Apps
@@ -24,15 +24,22 @@ Live app URL: https://safesend.verdiktlabs.site
 GitHub repo URL: https://github.com/vickman787/safe-send
 (verified live 11 Dec 2026, keep this exact URL)
 
-Demo video URL: [paste the YouTube, Loom, or X link here after recording,
-the script is in docs/VIDEO_SCRIPT.md, and the video must be under
-3 minutes]
+Demo video URL: https://youtu.be/3YdDuAhFE8s
+(2:32, under 3 minutes, real no-wallet block and Ada's Shop clean pass
+with real USDC, script in docs/VIDEO_SCRIPT.md)
 
 Demo wallet for judges, no wallet needed: paste
-CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA into Wallet scan. Then paste
-the lookalike 3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf into Check,
-and compare it with Ada's Shop,
-3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf.
+CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA into Wallet scan and scan.
+You should see balances priced by CoinGecko, one lookalike, and Ada's
+Shop as the only trusted contact. Then click "Check a payment from this
+wallet" (this step matters, it checks against the demo wallet's history
+with no wallet connected), paste the lookalike
+3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf, choose USDT, amount 1:
+expect a block, C1 and C2 fail. For the clean pass, check Ada's Shop,
+3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf, with real USDC: a clean
+pass after 12 Dec 2026, 08:46 WAT, when the address-age caution clears.
+USDT still warns on top-10 holder concentration, so USDC is the
+clean-pass token.
 
 ## Short description, for a one line field
 
@@ -76,8 +83,11 @@ The demo is real, and a judge can repeat it without connecting a wallet.
 Our demo wallet paid Ada's Shop 1 USDT on Solana mainnet, and a ground
 lookalike address, matching the first three and last two characters, sent
 dust back four seconds later. Paste the demo wallet into Wallet scan and
-you will see the lookalike and the trusted contact. Paste the lookalike
-into Check and you will see the block, with the planted dust as evidence.
+you will see its balances priced by CoinGecko, the lookalike, and the
+trusted contact. Click "Check a payment from this wallet", paste the
+lookalike, choose USDT and amount 1, and you will see the block, with
+the planted dust as evidence. Check Ada's Shop with real USDC instead
+and every check passes.
 The transactions, the addresses, the detection thresholds, and the known
 limits are all documented in the repo, including the honest limit that a
 real send through the app screen itself has not been exercised with real

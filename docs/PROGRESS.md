@@ -229,3 +229,11 @@
   this fix pass.
 - Tests after each fix, final suite 91 passing: 56 core, 13 API,
   22 web.
+
+- 12 Dec 2026: final demo video recorded after Ada's Shop age caution
+  cleared (08:46 WAT), approved by the user, and uploaded public on
+  YouTube: https://youtu.be/3YdDuAhFE8s (2:32). It shows the real
+  no-wallet judge-path block and Ada's Shop clean pass with real USDC,
+  with CoinGecko-priced balances. README and submission draft now link
+  it. Submission itself is still not done; it waits for the filled
+  form to be shown and approved.

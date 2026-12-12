@@ -19,19 +19,19 @@ Safe Send checks the whole Solana recipient address against people you have paid
 > Scan Me `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`: expect 1 lookalike, Ada's Shop as the only trusted contact, balances priced by CoinGecko.
 > Click **Check a payment from this wallet**, paste lookalike `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf`, USDT, amount 1: expect **block**, C1 and C2 fail.
 > Check Ada's Shop `3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf` with real USDC instead: expect caution on 11 Dec only for recipient age, then a clean **pass** after 12 Dec 08:46 WAT.
-> Demo video: recorded locally under 3 minutes, upload and link pending final approval and the clean-pass recording after 12 Dec 08:46 WAT.
+> Demo video (2:32): [youtu.be/3YdDuAhFE8s](https://youtu.be/3YdDuAhFE8s), the real no-wallet block and Ada's Shop clean pass with real USDC.
 
 ## Try it
 
 | Link | What it is | Status |
 |---|---|---|
 | [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site) | The live app: Check, Scan wallet, and Contacts | Live, verified 11 Dec 2026, health shows CoinGecko on, demo off |
-| Demo video | Under 3 minutes, using the real demo wallets below | Recorded locally, upload and link pending final approval; clean-pass recording after 12 Dec 08:46 WAT, script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) |
+| [Demo video](https://youtu.be/3YdDuAhFE8s) | 2:32, using the real demo wallets below, real block and clean pass | Live on YouTube, recorded 12 Dec 2026, script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) |
 | [Demo runbook](docs/DEMO.md) | The real poisoning case, step by step, with every signature | Done, block verified on 11 Dec 2026 |
 | [Deployment guide](docs/DEPLOY.md) | Vercel, environment variables, domain, and post-deploy checks | Done, deployed and verified live on 11 Dec 2026 |
 
-> The live app is real and verified. Only the video link is still a
-> placeholder, until the recording is uploaded and linked. Everything else on this page,
+> The live app is real and verified, and the demo video is live at
+> [youtu.be/3YdDuAhFE8s](https://youtu.be/3YdDuAhFE8s). Everything on this page,
 > including the demo wallets, the transactions, and the block, is real and
 > can be checked on Solscan today.
 
@@ -680,12 +680,13 @@ optional for submission.
 
 - **Status:** Milestones 0 to 5 are done, the demo is done and verified,
   and Milestone 6 is partly done: the GitHub repository and the Vercel
-  deploy are live and verified on 11 Dec 2026, while the video and the
-  submission are still to do. Submissions close 15 Dec 2026, 23:59 UTC,
+  deploy are live and verified on 11 Dec 2026, the demo video is live
+  on YouTube (12 Dec 2026), and the submission is still to do. Submissions close 15 Dec 2026, 23:59 UTC,
   and the team target is 15 Dec, 18:00 UTC.
 - **Live app and video:** the live app is at
-  https://safesend.verdiktlabs.site and verified. The video is not
-  recorded yet. The video script is in
+  https://safesend.verdiktlabs.site and verified. The demo video
+  (2:32, real block and clean pass) is at https://youtu.be/3YdDuAhFE8s.
+  The video script is in
   [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) and the submission draft
   is in [`docs/SUBMISSION_DRAFT.md`](docs/SUBMISSION_DRAFT.md).
 - **History window:** 90 days, 1,000 signatures, 50 parsed transactions
