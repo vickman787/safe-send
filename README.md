@@ -629,6 +629,120 @@ check, and a caution on the Ada's Shop check. What is not verified yet,
 said plainly: a real send through the app interface with real funds. That
 is not claimed as done in this README.
 
+## Feedback: 100-wallet scenario run, 17 Dec 2026
+
+After submission, we ran a wider feedback pass: **100 distinct generated
+Solana addresses used as synthetic scenario wallets**, 25 scenarios with
+4 wallets each, every wallet given a constructed payment history and run
+through the real SafeSend core checks. Honest labelling, plainly: these
+are not 100 real users and not funded mainnet wallets, and no funds
+moved. Funding 100 mainnet wallets to fake history would prove less than
+it claims. The real mainnet proof remains the Me, Ada's Shop, and
+lookalike demo in [Real demo proof](#real-demo-proof). What this run
+does prove is that the check logic gives the expected verdict across a
+much wider spread of histories than the one demo case, including the
+edges a judge or a scammer would probe.
+
+Result: **100 of 100 wallets gave the expected verdict.** No bugs were
+found in core logic, and no app code, thresholds, or demo wallets were
+changed for this run. The existing suite still passes, 91 tests.
+
+| Scenario | Wallets | Expected | Actual | As expected |
+|---|---:|---|---|---:|
+| trusted-recipient-clean-pass | 4 | pass | pass x4 | 4/4 |
+| saved-contact-clean-pass | 4 | pass | pass x4 | 4/4 |
+| lookalike-4plus4-with-dust-block | 4 | block | block x4 | 4/4 |
+| lookalike-3plus3-no-dust-block | 4 | block | block x4 | 4/4 |
+| lookalike-3plus2-with-dust-block | 4 | block | block x4 | 4/4 |
+| lookalike-3plus2-no-dust-caution | 4 | caution | caution x4 | 4/4 |
+| prefix-only-5-caution | 4 | caution | caution x4 | 4/4 |
+| planted-dust-seconds-after-payment-block | 4 | block | block x4 | 4/4 |
+| planted-dust-minutes-after-payment-block | 4 | block | block x4 | 4/4 |
+| planted-dust-hours-after-payment-block | 4 | block | block x4 | 4/4 |
+| zero-amount-planted-transfer-block | 4 | block | block x4 | 4/4 |
+| fake-token-symbol-impostor-block | 4 | block | block x4 | 4/4 |
+| real-usdc-duplicate-symbol-listed-pass | 4 | pass | pass x4 | 4/4 |
+| real-usdt-duplicate-symbol-holder-caution | 4 | caution | caution x4 | 4/4 |
+| listed-longtail-symbol-collision-pass | 4 | pass | pass x4 | 4/4 |
+| new-recipient-under-a-day-caution | 4 | caution | caution x4 | 4/4 |
+| recipient-never-received-caution | 4 | caution | caution x4 | 4/4 |
+| scam-pattern-only-tiny-sends-block | 4 | block | block x4 | 4/4 |
+| old-recipient-first-payment-pass | 4 | pass | pass x4 | 4/4 |
+| large-first-payment-caution | 4 | caution | caution x4 | 4/4 |
+| empty-history-no-trusted-caution | 4 | caution | caution x4 | 4/4 |
+| multiple-trusted-closest-match-block | 4 | block | block x4 | 4/4 |
+| risky-nonstable-token-caution | 4 | caution | caution x4 | 4/4 |
+| unpriced-unknown-token-caution | 4 | caution | caution x4 | 4/4 |
+| scan-lookalike-fake-token-trusted | 4 | scan:1-lookalike-1-fake-1-trusted | scan:1-lookalike-1-fake-1-trusted x4 | 4/4 |
+
+Auxiliary checks, not counted in the 100: 5 of 5 invalid address samples
+(empty, too short, non-base58, too long, containing a space) were
+rejected by core address validation. Amount-above-balance is web logic,
+`isInsufficient` in `apps/web/src/lib/balance.ts`, covered by the web
+unit tests rather than this script. A sampled live check against the
+deployed site, a handful of calls only, confirmed health with CoinGecko
+on and demo off, real USDC passing C3 as "Your token is real USDC", and
+a scan of a fresh empty generated wallet returning no lookalikes, no
+trusted contacts, and no held tokens. That empty scan reported history
+as unavailable rather than empty, a wording friction worth fixing after
+judging, since a brand-new wallet has nothing to hide.
+
+Feedback themes from the run, what worked and where the friction is:
+
+- **The block rules hold at every strength.** 4 plus 4, 3 plus 3, and
+  the demo's 3 plus 2 with planted dust all block, while 3 plus 2 with
+  no dust and prefix-only matches stop at caution. Similarity alone
+  never blocks, similarity plus planted history does.
+- **Planted dust blocks at any timing.** Seconds, minutes, and hours
+  after a real payment, and even a zero-amount planted transfer, all
+  fail C2, with the minutes-after-payment shown as evidence. The flip
+  side is a real friction: there is no expiry, so one old tiny transfer
+  from a recipient, even a legitimate refund or airdrop, blocks that
+  recipient until the history window passes. A future version should
+  weigh dust age and let the user dismiss a known sender.
+- **Real tokens survive duplicate symbols.** Real USDC passes even with
+  a bridged USDC listed first, and a listed long-tail token sharing a
+  symbol with another listed coin passes. A fake USDC still blocks, and
+  the message names the real mint.
+- **USDT still cautions, by design.** Real USDT passes the real-token
+  check but warns on top-10 holder concentration at about 61 percent,
+  so an everyday USDT payment to a trusted shop is a caution, not a
+  pass. That is the holder check working as written, and it is also
+  alarm-fatigue feedback: issuer stablecoins may deserve the same
+  info-line treatment for holder concentration that they already get
+  for mint and freeze authority.
+- **First payments are graded, not binary.** A new address, an address
+  that never received a real payment, and a large first payment each
+  caution for a different stated reason, while an old recipient with
+  real activity passes and the scam pattern of only tiny sends to many
+  wallets blocks.
+- **No history means caution, never a silent pass.** With history
+  unavailable and no trusted contacts, the verdict is caution and the
+  check says it could not compare. An unknown, unpriced token and a
+  risky non-stablecoin also caution rather than pass.
+- **Scan aggregation picks the right victim.** With several trusted
+  contacts, the lookalike is matched to the contact it actually copies,
+  and the scan separates lookalikes, fake tokens held, trusted
+  contacts, and priced balances.
+
+Limits of this feedback, said plainly: synthetic histories cannot test
+RPC behaviour, wallet signing, or how real people read the screens.
+Those stay covered by the live demo proof, the API tests, and the
+labelled limits elsewhere in this README.
+
+Reproduce it, offline and deterministic, fixed seed and fixed clock:
+
+```sh
+npm run build --workspace=@safe-send/core
+node scripts/feedback-100-wallets.mjs          # offline, same 100 wallets
+node scripts/feedback-100-wallets.mjs --live   # plus sampled live API checks
+```
+
+The machine-readable summary is
+[`docs/feedback-100-wallets.json`](docs/feedback-100-wallets.json), and
+the script is
+[`scripts/feedback-100-wallets.mjs`](scripts/feedback-100-wallets.mjs).
+
 ## Production deployment
 
 Hosting is Vercel, chosen by the team over a VPS, with the custom domain

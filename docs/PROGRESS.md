@@ -237,3 +237,18 @@
   with CoinGecko-priced balances. README and submission draft now link
   it. Submission itself is still not done; it waits for the filled
   form to be shown and approved.
+
+- 17 Dec 2026: 100-wallet feedback run, after submission. 100 distinct
+  generated Solana addresses as synthetic scenario wallets (not real
+  users, not funded mainnet wallets, no funds moved), 25 scenarios with
+  4 wallets each, constructed histories through the real core checks,
+  deterministic seed 20261217. Result 100 of 100 expected verdicts, no
+  core bugs found, no app code, thresholds, or demo wallets changed.
+  Sampled live checks only: health CoinGecko on demo off, real USDC C3
+  pass, fresh empty wallet scan clean but reporting history unavailable
+  rather than empty, a wording friction noted for after judging. USDT
+  holder-concentration caution and no-expiry planted-dust block recorded
+  as feedback themes. Script `scripts/feedback-100-wallets.mjs`, summary
+  `docs/feedback-100-wallets.json`, documented in README "Feedback:
+  100-wallet scenario run". Existing suite still 91 passing. Prepared
+  locally only, not pushed, pending explicit approval during judging.

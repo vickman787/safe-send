@@ -1,0 +1,300 @@
+{
+  "generatedAt": "2026-12-17T13:07:02.032Z",
+  "seed": 20261217,
+  "labelling": "100 distinct generated Solana addresses as synthetic scenario wallets. Not 100 real users, not funded mainnet wallets, no funds moved. Real mainnet proof remains the Me / Ada's Shop / lookalike demo.",
+  "totalWallets": 100,
+  "totalPassed": 100,
+  "totalFailed": 0,
+  "scenarios": [
+    {
+      "scenario": "trusted-recipient-clean-pass",
+      "wallets": 4,
+      "expected": "pass",
+      "actuals": {
+        "pass": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "saved-contact-clean-pass",
+      "wallets": 4,
+      "expected": "pass",
+      "actuals": {
+        "pass": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "lookalike-4plus4-with-dust-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "lookalike-3plus3-no-dust-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "lookalike-3plus2-with-dust-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "lookalike-3plus2-no-dust-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "prefix-only-5-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "planted-dust-seconds-after-payment-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "planted-dust-minutes-after-payment-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "planted-dust-hours-after-payment-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "zero-amount-planted-transfer-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "fake-token-symbol-impostor-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "real-usdc-duplicate-symbol-listed-pass",
+      "wallets": 4,
+      "expected": "pass",
+      "actuals": {
+        "pass": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "real-usdt-duplicate-symbol-holder-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "listed-longtail-symbol-collision-pass",
+      "wallets": 4,
+      "expected": "pass",
+      "actuals": {
+        "pass": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "new-recipient-under-a-day-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "recipient-never-received-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "scam-pattern-only-tiny-sends-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "old-recipient-first-payment-pass",
+      "wallets": 4,
+      "expected": "pass",
+      "actuals": {
+        "pass": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "large-first-payment-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "empty-history-no-trusted-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "multiple-trusted-closest-match-block",
+      "wallets": 4,
+      "expected": "block",
+      "actuals": {
+        "block": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "risky-nonstable-token-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "unpriced-unknown-token-caution",
+      "wallets": 4,
+      "expected": "caution",
+      "actuals": {
+        "caution": 4
+      },
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "scenario": "scan-lookalike-fake-token-trusted",
+      "wallets": 4,
+      "expected": "scan:1-lookalike-1-fake-1-trusted",
+      "actuals": {
+        "scan:1-lookalike-1-fake-1-trusted": 4
+      },
+      "passed": 4,
+      "failed": 0
+    }
+  ],
+  "failures": [],
+  "auxiliary": {
+    "invalidAddressesRejected": 5,
+    "invalidAddressesTotal": 5,
+    "generatedAddressesValidNote": "all 100 generated owner addresses are 44-char base58 fixtures",
+    "amountAboveBalance": "web logic (apps/web/src/lib/balance.ts isInsufficient), covered by the web unit tests, not core; unknown balance never blocks by design, simulation and the wallet stay the final guard"
+  },
+  "liveSample": [
+    {
+      "check": "live health",
+      "status": 200,
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "coingecko": true,
+        "demo": false
+      }
+    },
+    {
+      "check": "live real USDC token",
+      "status": 200,
+      "ok": true,
+      "detail": {
+        "symbol": "USDC",
+        "c3": "pass",
+        "title": "Your token is real USDC"
+      }
+    },
+    {
+      "check": "live scan of a fresh empty generated wallet",
+      "status": 200,
+      "ok": true,
+      "detail": {
+        "historyAvailable": false,
+        "lookalikes": 0,
+        "trusted": 0,
+        "held": 0
+      }
+    }
+  ]
+}
