@@ -18,8 +18,142 @@ Safe Send checks the whole Solana recipient address against people you have paid
 > Live app: [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site), no wallet or install needed.
 > Scan Me `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`: expect 1 lookalike, Ada's Shop as the only trusted contact, balances priced by CoinGecko.
 > Click **Check a payment from this wallet**, paste lookalike `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf`, USDT, amount 1: expect **block**, C1 and C2 fail.
-> Check Ada's Shop `3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf` with real USDC instead: expect caution on 11 Dec only for recipient age, then a clean **pass** after 12 Dec 08:46 WAT.
+> Check Ada's Shop `3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf` with real USDC instead: expect a clean **pass**, all six checks green.
 > Demo video (2:32): [youtu.be/3YdDuAhFE8s](https://youtu.be/3YdDuAhFE8s), the real no-wallet block and Ada's Shop clean pass with real USDC.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Long%20Tail-Consumer%20Apps-13A876" alt="Long Tail Consumer Apps track">
+  <img src="https://img.shields.io/badge/Solana-mainnet--beta-0D1B2A" alt="Solana mainnet-beta">
+  <img src="https://img.shields.io/badge/tests-91%20passing-13A876" alt="91 tests passing">
+  <img src="https://img.shields.io/badge/scenarios-100%2F100-13A876" alt="100 of 100 synthetic scenarios">
+  <img src="https://img.shields.io/badge/license-MIT-0D1B2A" alt="MIT license">
+</p>
+
+**A scammer plants an address that starts and ends like your shop's, sends
+you dust so it sits in your history, and waits for you to copy the wrong
+one. Safe Send compares the whole address against people you have
+actually paid, checks the token is the real one with CoinGecko data, and
+blocks the copy before you sign.**
+
+> **What it means for your money.** You pay Ada's Shop every week. A
+> lookalike address, same first 3 and last 2 characters, plants dust in
+> your history seconds after a real payment. When you paste that
+> lookalike to pay again, Safe Send stops you, shows the two addresses
+> side by side with the differing middle highlighted, and offers the
+> real Ada's Shop instead. Your money goes to the shop, not the copy.
+
+**Live on Solana mainnet now.** The block and the clean pass below are
+not fixtures. They run against real mainnet history and live CoinGecko
+data, no wallet needed, and were re-verified on 19 Dec 2026.
+
+[Live app](https://safesend.verdiktlabs.site) ·
+[Demo video](https://youtu.be/3YdDuAhFE8s) ·
+[Real demo proof](#real-demo-proof) ·
+[100-wallet feedback](#feedback-100-wallet-scenario-run-17-dec-2026)
+
+### What only Safe Send does
+
+- **It checks the whole address, not the ends.** Wallets shorten
+  addresses to the first and last characters, which is exactly the part
+  the attacker copies. Safe Send compares every character against your
+  real payment history and saved contacts, and highlights the middle
+  that differs.
+- **It treats planted dust as evidence, not noise.** A tiny transfer
+  from a lookalike, timed right after a real payment, is the poisoning
+  signature. Safe Send fails that check by name, with the timing shown.
+- **It checks the token as well as the address.** CoinGecko decides
+  whether the mint is the real USDC or USDT, what the payment is worth,
+  and whether the token itself is risky. A fake token to a real address
+  still gets stopped.
+- **It works before you connect anything.** Scan any wallet read only,
+  then check a payment as that wallet. A judge sees the real block with
+  no wallet, no install, and no keys.
+- **It never takes custody.** No Safe Send program, no seed phrase, no
+  holding your money. It reads public history, checks it, builds a
+  standard transfer, simulates it, and your wallet signs.
+
+### What the evidence shows
+
+1. **A real lookalike planted real dust 4 seconds after a real
+   payment.** Me paid Ada's Shop 1 USDT on Solana mainnet, and the
+   lookalike sent 0.000001 USDT dust back 4 seconds later. Every
+   signature is listed in [Real demo proof](#real-demo-proof).
+2. **Safe Send blocks that lookalike today.** Checking it as Me with
+   1 USDT returns **block**, C1 and C2 fail, C3 confirms the token
+   itself is real USDT through CoinGecko. Re-verified live 19 Dec 2026.
+3. **The real shop passes cleanly.** Checking Ada's Shop as Me with
+   real USDC returns **pass**, all six checks green, no warnings.
+   Re-verified live 19 Dec 2026.
+4. **Real USDC is never called fake.** Many CoinGecko coins share the
+   symbol USDC, including bridged variants. Safe Send trusts the listed
+   mint first, so real USDC passes and an unlisted impostor fails naming
+   the real mint. Duplicate-symbol tests cover USDC and USDT.
+5. **100 synthetic scenario wallets gave 100 expected verdicts.**
+   25 scenarios, 4 wallets each, trusted pass, lookalike block, fake
+   token, new recipient caution, scan findings, and more, honestly
+   labelled synthetic, not real users. See
+   [the feedback run](#feedback-100-wallet-scenario-run-17-dec-2026).
+6. **The friction is documented, not hidden.** Planted dust blocks with
+   no expiry, USDT still cautions on holder concentration, and a real
+   send through the app interface has not been exercised with real
+   funds yet. See [Current limits](#current-limits-and-support).
+
+### Every sponsor feature it uses
+
+| Feature | What Safe Send does with it | Where |
+|---|---|---|
+| CoinGecko `GET /coins/list?include_platform=true` | Canonical Solana mint map, the real USDC and USDT list, cached 24 hours | `apps/api/src/coingecko.ts` |
+| CoinGecko `GET /coins/solana/contract/{mint}` | Whether a mint is a listed coin at all | `apps/api/src/coingecko.ts` |
+| CoinGecko onchain token price | Payment value in plain money, dust recognition | `apps/api/src/coingecko.ts` |
+| CoinGecko `GET /simple/token_price/solana` | Value in USD, EUR, GBP, and NGN | `apps/api/src/coingecko.ts` |
+| CoinGecko token info and pools | Name, symbol, mint and freeze authority, holders, liquidity for the risk check | `apps/api/src/coingecko.ts`, `packages/core/src/checks.ts` |
+| Solana `getSignaturesForAddress`, `getTransaction` | Real payment history, trusted contacts, planted dust | `apps/api/src/solana.ts` |
+| Solana `getTokenAccountsByOwner` | Balances and fake tokens held, for the scan | `apps/api/src/solana.ts` |
+| Solana `transferChecked`, simulation, ATA creation | The send itself, simulated with fee and rent shown before signing | `apps/web/src/lib/send.ts` |
+| Wallet Adapter, Phantom and Solflare | Connect and sign, nothing more | `apps/web/src/pages/CheckPage.tsx` |
+
+Full endpoint and Solana tables are in
+[How CoinGecko is used](#how-coingecko-is-used) and
+[How Solana is used](#how-solana-is-used).
+
+### Measured
+
+| What | Measured |
+|---|---|
+| Lookalike check, owner Me, 1 USDT, live | **Block**, C1 fail, C2 fail, planted dust 4 seconds after the real payment |
+| Ada's Shop check, owner Me, real USDC, live | **Pass**, all six checks green |
+| Demo payment and dust, Solana mainnet | 1 USDT paid, 0.000001 USDT dust planted **4 seconds** later, signatures in [Real demo proof](#real-demo-proof) |
+| Synthetic scenario wallets, 17 Dec 2026 | **100 of 100** expected verdicts, 25 scenarios, no core bugs found |
+| Tests | **91 passing**, 56 core, 13 API, 22 web, clean web build |
+| Demo wallet balances at recording | Me 0.05 USDT and 0.00848105 SOL, Ada's Shop 1 USDT and 0.009995 SOL, priced by CoinGecko in the scan |
+| Demo video | **2:32**, real block and clean pass, no demo fixture shown |
+
+### Check it yourself in 90 seconds
+
+1. Open [safesend.verdiktlabs.site](https://safesend.verdiktlabs.site),
+   scan Me `CgTcYhcnD45Lti7MugmgPxh5U4xotj6mYQwqbQbMXGJA`. Expect
+   CoinGecko-priced balances, 1 lookalike, Ada's Shop the only trusted
+   contact.
+2. Click **Check a payment from this wallet**, check the lookalike
+   `3zgi8L51VQkfBmXu9qpEgANmLBLdmkz1RuVzWyvNY2gf` with USDT, amount 1.
+   Expect **block**.
+3. Check Ada's Shop `3zgQ5VG2do7JGFC1yRKxQGzt2MCqAhGQYxxYZk6VjAgf`
+   with USDC, amount 1. Expect **pass**.
+4. No keys needed from a terminal:
+   `curl https://safesend.verdiktlabs.site/api/health` should show
+   CoinGecko on and demo off, and
+   `node scripts/feedback-100-wallets.mjs` re-runs the 100 scenarios.
+
+### For the judges
+
+| Judged on | Where to see it |
+|---|---|
+| Usefulness, a problem real users have | Address poisoning and fake tokens, [Why Safe Send](#why-safe-send), the real planted-dust case in [Real demo proof](#real-demo-proof) |
+| CoinGecko data at work | Token identity, value, and risk decide verdicts, [How CoinGecko is used](#how-coingecko-is-used), real USDC pass and fake USDC block |
+| Solana integration | Mainnet history, token accounts, `transferChecked`, simulation, [How Solana is used](#how-solana-is-used) |
+| Execution | Live app, 91 tests, 100 of 100 scenarios, [Tests and verification](#tests-and-verification) |
+| Design and demo | No-wallet judge path above, [demo video](https://youtu.be/3YdDuAhFE8s), screenshots in [Product tour](#product-tour) |
+| Honesty | Synthetic wallets labelled, in-app real send not yet exercised, friction documented in [Current limits](#current-limits-and-support) |
 
 ## Try it
 

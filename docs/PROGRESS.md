@@ -252,3 +252,15 @@
   `docs/feedback-100-wallets.json`, documented in README "Feedback:
   100-wallet scenario run". Existing suite still 91 passing. Prepared
   locally only, not pushed, pending explicit approval during judging.
+
+- 19 Dec 2026: README restructured judge-first in the Jennycruzy/elsewhere
+  pattern, at the user's request, locally only, not pushed. Badges, what
+  it means for your money, what only Safe Send does, numbered evidence,
+  sponsor feature table with code locations, Measured table, check it
+  yourself in 90 seconds, for the judges table, all with SafeSend real
+  numbers only. Judges box pass wording updated to the clean pass.
+  Live re-verified 19 Dec: health CoinGecko on demo off, lookalike
+  block C1/C2 fail, Ada's Shop USDC pass all six green. MIT LICENSE
+  already present in repo. No app code, thresholds, demo wallets, or
+  funds changed. Push waits for explicit approval during judging,
+  results 22 Dec.
